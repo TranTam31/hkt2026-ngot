@@ -239,7 +239,7 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 
 | Phase | Trạng thái | File chính đã tạo/sửa | User đã verify? | Ghi chú |
 |---|---|---|---|---|
-| 0 | ⏳ chưa bắt đầu | | | |
+| 0 | 🛑 chờ user verify | Next.js scaffold, shadcn (button/input/textarea/card/badge), src/lib/{db,gemini,extraction,rag}, scripts/, page.tsx landing | ⏳ đang chờ | build + tsc pass |
 | 1 | ⏳ | | | |
 | 2 | ⏳ | | | |
 | 3 | ⏳ | | | |
@@ -251,7 +251,13 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 | 9 | ⏳ | | | |
 
 **Nhật ký chi tiết (append theo thời gian):**
-- _(chưa có)_
+- **Phase 0:** Scaffold Next.js 16 + React 19 + Tailwind v4 (App Router, src-dir,
+  alias `@/*`). Cài deps runtime: `@google/generative-ai`, `drizzle-orm`,
+  `postgres`, `zod`. Dev deps: `drizzle-kit`, `tsx`, `dotenv`. Cấu hình shadcn/ui
+  thủ công (`components.json`, `src/lib/utils.ts`, design tokens trong
+  `globals.css`) + thêm 5 component ui. Tạo cấu trúc thư mục `src/lib/*` + `scripts/`.
+  Sửa `.gitignore` cho phép commit `.env.example`. Tạo `.env.local` rỗng.
+  `npm run build` + TypeScript pass. **Chưa cần biến .env nào.**
 
 ---
 
