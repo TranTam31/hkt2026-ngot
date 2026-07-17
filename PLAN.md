@@ -259,7 +259,7 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 | 0     | ✅ xong    | Next.js scaffold, shadcn (button/input/textarea/card/badge), src/lib/{db,gemini,extraction,rag}, scripts/, page.tsx landing | ✅ đã verify         | build + tsc pass, dev chạy OK   |
 | 1     | ✅ xong    | schema.ts, db/index.ts, drizzle.config.ts, scripts/_env.ts, db-setup.ts, db-check.ts, drizzle/0000_\*.sql                   | ✅ đã verify (DB OK) | 5 bảng trên Supabase, CRUD chạy |
 | 2     | ✅ xong    | gemini/client.ts, gemini/embed.ts, extraction/{schema,prompt,extract,persist}.ts, scripts/extract-check.ts | ✅ EXTRACT OK | đổi SDK @google/genai; guard UUID |
-| 3     | ⏳         |                                                                                                                             |                      |                                 |
+| 3     | 🛑 chờ user verify | api/capture, api/users, app/capture/page.tsx, db/queries.ts, scripts/seed-users.ts | ⏳ đang chờ | HTTP test OK (decision+blocker, resolve "chị Alice") |
 | 4     | ⏳         |                                                                                                                             |                      |                                 |
 | 5     | ⏳         |                                                                                                                             |                      |                                 |
 | 6     | ⏳         |                                                                                                                             |                      |                                 |
@@ -297,6 +297,13 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   resolve, graceful degradation). User đã điền `GEMINI_API_KEY`.
   **VERIFIED: extract:check bóc 5 item đúng loại, resolve Bob về UUID, embedding
   OK, ghi DB OK → "EXTRACT OK".**
+- **Phase 3:** Capture UI. `db/queries.ts` (getRoster, listUsers). API routes
+  `POST /api/capture` (rawText+authorId → roster → extract → persist, xử 429) và
+  `GET /api/users`. Trang `/capture`: textarea + dropdown author + nút Extract +
+  preview item (type badge, attributes, người liên quan resolved/chưa, nguồn gốc).
+  `scripts/seed-users.ts` (4 user + 2 team, David = đã rời) + npm `seed:users`.
+  **VERIFIED qua HTTP: /api/capture bóc decision+blocker, resolve "chị Alice" về
+  đúng user (alias hoạt động). Đã dọn item test, giữ 4 user cho user tự test UI.**
 
 ---
 
