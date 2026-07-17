@@ -240,7 +240,7 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 | Phase | Trạng thái | File chính đã tạo/sửa | User đã verify? | Ghi chú |
 |---|---|---|---|---|
 | 0 | 🛑 chờ user verify | Next.js scaffold, shadcn (button/input/textarea/card/badge), src/lib/{db,gemini,extraction,rag}, scripts/, page.tsx landing | ⏳ đang chờ | build + tsc pass |
-| 1 | ⏳ | | | |
+| 1 | ✅ xong | schema.ts, db/index.ts, drizzle.config.ts, scripts/_env.ts, db-setup.ts, db-check.ts, drizzle/0000_*.sql | ✅ đã verify (DB OK) | 5 bảng trên Supabase, CRUD chạy |
 | 2 | ⏳ | | | |
 | 3 | ⏳ | | | |
 | 4 | ⏳ | | | |
@@ -258,6 +258,17 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   `globals.css`) + thêm 5 component ui. Tạo cấu trúc thư mục `src/lib/*` + `scripts/`.
   Sửa `.gitignore` cho phép commit `.env.example`. Tạo `.env.local` rỗng.
   `npm run build` + TypeScript pass. **Chưa cần biến .env nào.**
+- **Phase 1:** Viết Drizzle schema (`users`, `teams`, `knowledge_item`,
+  `item_people`, `item_links`) theo §4 — `knowledge_item` có `attributes` jsonb,
+  `embedding` vector(768), HNSW cosine index; `item_people.user_id` nullable +
+  `raw_name` + `resolved`; `users` KHÔNG xóa (active flag) + `aliases` jsonb.
+  Connection `db/index.ts` (postgres-js, `prepare:false` cho Supabase pooler).
+  `drizzle.config.ts` load `.env.local`. Scripts `db-setup` (bật pgvector) +
+  `db-check` (CRUD test). npm scripts `db:setup|push|check|studio`.
+  `drizzle-kit generate` OK (5 tables, vector+hnsw+jsonb đúng), build pass.
+  User đã tạo Supabase + điền `DATABASE_URL`. **VERIFIED: db:check in "DB OK".**
+  Fix: lỗi ES module hoisting (import chạy trước dotenv.config) → tách
+  `scripts/_env.ts` import đầu tiên để nạp `.env.local` trước mọi import.
 
 ---
 
