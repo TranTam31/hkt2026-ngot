@@ -260,7 +260,7 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 | 1     | ✅ xong    | schema.ts, db/index.ts, drizzle.config.ts, scripts/_env.ts, db-setup.ts, db-check.ts, drizzle/0000_\*.sql                   | ✅ đã verify (DB OK) | 5 bảng trên Supabase, CRUD chạy |
 | 2     | ✅ xong    | gemini/client.ts, gemini/embed.ts, extraction/{schema,prompt,extract,persist}.ts, scripts/extract-check.ts | ✅ EXTRACT OK | đổi SDK @google/genai; guard UUID |
 | 3     | 🛑 chờ user verify | api/capture, api/users, app/capture/page.tsx, db/queries.ts, scripts/seed-users.ts | ⏳ đang chờ | HTTP test OK (decision+blocker, resolve "chị Alice") |
-| 4     | ⏳         |                                                                                                                             |                      |                                 |
+| 4     | 🛑 chờ user verify | rag/retrieve.ts, rag/answer.ts, api/ask/route.ts, app/ask/page.tsx | ⏳ đang chờ | HTTP test OK: có data → có citation; không data → "không tìm thấy" |
 | 5     | ⏳         |                                                                                                                             |                      |                                 |
 | 6     | ⏳         |                                                                                                                             |                      |                                 |
 | 7     | ⏳         |                                                                                                                             |                      |                                 |
@@ -304,6 +304,15 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   `scripts/seed-users.ts` (4 user + 2 team, David = đã rời) + npm `seed:users`.
   **VERIFIED qua HTTP: /api/capture bóc decision+blocker, resolve "chị Alice" về
   đúng user (alias hoạt động). Đã dọn item test, giữ 4 user cho user tự test UI.**
+- **Phase 4:** RAG hỏi-đáp + citation. `retrieve.ts`: embed câu hỏi → vector
+  search top-6 trên knowledge_item (pgvector `<=>` cosine, raw SQL), join author
+  (name+active). `answer.ts`: nhét chunk vào prompt gemini-2.5-flash, BUỘC citation
+  [Nguồn N], nêu rõ người đã rời, không bịa → "Không tìm thấy...". API
+  `POST /api/ask`. Trang `/ask`: ô hỏi + gợi ý + câu trả lời + danh sách nguồn
+  (type, trích gốc, author + "đã rời tổ chức"). **VERIFIED qua HTTP: câu có data
+  → trả lời + citation; câu không data → "không tìm thấy" (found=false, 0 nguồn).**
+  Lưu ý: trên data test lộn xộn model đôi khi gán nhầm "đã rời" — data demo
+  sạch (Phase 6) sẽ chuẩn hơn.
 
 ---
 
