@@ -2,6 +2,7 @@
 
 > Đọc `AGENTS.md` trước. File này chia nhỏ việc thành các **bước tuần tự**.
 > **Quy tắc bắt buộc cho coding agent:**
+>
 > 1. Làm **tuần tự** từng bước. Không nhảy cóc.
 > 2. Sau mỗi bước, **cập nhật mục "✅ Tiến độ"** ở cuối file: đã làm gì, tới đâu,
 >    file nào đã tạo/sửa.
@@ -14,24 +15,25 @@
 
 ## Tổng quan các Phase
 
-| Phase | Nội dung | Loại | Có checkpoint? |
-|---|---|---|---|
-| 0 | Khởi tạo project + cấu hình | Setup | 🛑 |
-| 1 | Database schema + Supabase + pgvector | 🟢 Core | 🛑 |
-| 2 | Gemini client + Extraction Engine | 🟢 Core | 🛑 |
-| 3 | Capture UI (paste-in) nối engine → DB | 🟢 Core | 🛑 |
-| 4 | RAG hỏi-đáp + citation | 🟢 Core | 🛑 |
-| 5 | Dashboard + Decision log | 🟢 Core | — |
-| 6 | Seed data (kịch bản demo) | 🟢 Core | 🛑 |
-| 7 | Weekly digest + Blocker alert | 🟡 Nếu còn giờ | — |
-| 8 | Human-in-the-loop resolve người | 🟡 Nếu còn giờ | — |
-| 9 | Đánh bóng UI + chuẩn bị pitch | 🟡 | — |
+| Phase | Nội dung                              | Loại           | Có checkpoint? |
+| ----- | ------------------------------------- | -------------- | -------------- |
+| 0     | Khởi tạo project + cấu hình           | Setup          | 🛑             |
+| 1     | Database schema + Supabase + pgvector | 🟢 Core        | 🛑             |
+| 2     | Gemini client + Extraction Engine     | 🟢 Core        | 🛑             |
+| 3     | Capture UI (paste-in) nối engine → DB | 🟢 Core        | 🛑             |
+| 4     | RAG hỏi-đáp + citation                | 🟢 Core        | 🛑             |
+| 5     | Dashboard + Decision log              | 🟢 Core        | —              |
+| 6     | Seed data (kịch bản demo)             | 🟢 Core        | 🛑             |
+| 7     | Weekly digest + Blocker alert         | 🟡 Nếu còn giờ | —              |
+| 8     | Human-in-the-loop resolve người       | 🟡 Nếu còn giờ | —              |
+| 9     | Đánh bóng UI + chuẩn bị pitch         | 🟡             | —              |
 
 ---
 
 ## Phase 0 — Khởi tạo project + cấu hình
 
 **Triển khai:**
+
 - [ ] `npx create-next-app@latest` (App Router, TypeScript, Tailwind, ESLint).
 - [ ] Cài shadcn/ui (`npx shadcn@latest init`) + vài component cơ bản
       (button, input, textarea, card, badge).
@@ -43,45 +45,48 @@
 - [ ] Thêm `.env.local` vào `.gitignore`.
 
 **✅ Checkpoint nội bộ (agent tự kiểm):**
+
 - `npm run dev` chạy được, mở `localhost:3000` thấy trang mặc định.
 - `npm run build` không lỗi type.
 
 🛑 **CHECKPOINT (cần user verify):**
+
 > Thông báo user: project đã dựng xong. **Chưa cần biến .env nào ở bước này.**
 > Chỉ cần user xác nhận `npm run dev` lên được trước khi sang Phase 1.
 
 ## Phase 1 — Database schema + Supabase + pgvector
 
 **Triển khai:**
+
 - [ ] User tạo project Supabase (xem checkpoint). Agent bật extension `vector`
       (SQL: `create extension if not exists vector;`).
 - [ ] Viết Drizzle schema trong `src/lib/db/schema.ts` theo §4 AGENTS.md:
-      `users`, `teams`, `knowledge_item`, `item_people`, `item_links`.
-      - `knowledge_item.attributes` kiểu `jsonb`.
-      - `knowledge_item.embedding` kiểu `vector(768)` (khớp gemini-embedding-001).
-      - `users.aliases` kiểu `jsonb`, `users.active` boolean default true.
-      - `item_people.user_id` **nullable**, có `raw_name`, `resolved`.
+      `users`, `teams`, `knowledge_item`, `item_people`, `item_links`. - `knowledge_item.attributes` kiểu `jsonb`. - `knowledge_item.embedding` kiểu `vector(768)` (khớp gemini-embedding-001). - `users.aliases` kiểu `jsonb`, `users.active` boolean default true. - `item_people.user_id` **nullable**, có `raw_name`, `resolved`.
 - [ ] Cấu hình `drizzle.config.ts` + connection trong `src/lib/db/index.ts`.
 - [ ] Chạy migration (`drizzle-kit push` hoặc generate + migrate).
 - [ ] Tạo index cho pgvector (ivfflat/hnsw) + index JSONB `attributes`.
 
 **✅ Checkpoint nội bộ:**
+
 - Migration chạy không lỗi; các bảng xuất hiện trong Supabase Table Editor.
 - Viết 1 script nhỏ `scripts/db-check.ts` insert + select 1 row thử → xóa.
 
 🛑 **CHECKPOINT (cần user verify) — CẦN BIẾN .env:**
+
 > User cần:
+>
 > 1. Tạo project trên supabase.com (region gần nhất).
 > 2. Lấy **connection string** (Settings → Database → Connection string, chọn
 >    URI, dùng **Session pooler** hoặc direct).
 > 3. Điền vào `.env.local`:
->    - `DATABASE_URL=postgresql://...`   (connection string đầy đủ kèm password)
-> Sau khi điền, chạy `npx tsx scripts/db-check.ts` → phải in "DB OK".
-> **DẮNG lại, chờ user xác nhận DB kết nối được.**
+>    - `DATABASE_URL=postgresql://...` (connection string đầy đủ kèm password)
+>      Sau khi điền, chạy `npx tsx scripts/db-check.ts` → phải in "DB OK".
+>      **Dừng lại, chờ user xác nhận DB kết nối được.**
 
 ## Phase 2 — Gemini client + Extraction Engine
 
 **Triển khai:**
+
 - [ ] `src/lib/gemini/client.ts`: khởi tạo Gemini SDK từ `GEMINI_API_KEY`.
 - [ ] `src/lib/gemini/embed.ts`: hàm `embed(text)` dùng `gemini-embedding-001`
       → trả vector 768 chiều.
@@ -97,22 +102,26 @@
       `knowledge_item` + `item_people` (giữ `source_text`, `raw_name`).
 
 **✅ Checkpoint nội bộ:**
+
 - Script `scripts/extract-check.ts`: paste 1 đoạn chat mẫu → in JSON bóc ra +
-      xác nhận ghi được vào DB kèm embedding.
+  xác nhận ghi được vào DB kèm embedding.
 - Validate Zod pass; không item nào thiếu `source_text`.
 
 🛑 **CHECKPOINT (cần user verify) — CẦN BIẾN .env:**
+
 > User cần:
+>
 > 1. Lấy **Gemini API key** tại https://aistudio.google.com/apikey (free).
 > 2. Điền vào `.env.local`:
 >    - `GEMINI_API_KEY=...`
-> Sau khi điền, chạy `npx tsx scripts/extract-check.ts` → phải in JSON bóc tách
-> hợp lệ và "EXTRACT OK".
-> **DẮNG lại, chờ user xác nhận Gemini gọi được.** (Lưu ý 429 nếu gọi quá nhanh.)
+>      Sau khi điền, chạy `npx tsx scripts/extract-check.ts` → phải in JSON bóc tách
+>      hợp lệ và "EXTRACT OK".
+>      **Dừng lại, chờ user xác nhận Gemini gọi được.** (Lưu ý 429 nếu gọi quá nhanh.)
 
 ## Phase 3 — Capture UI (paste-in) nối engine → DB
 
 **Triển khai:**
+
 - [ ] API route `src/app/api/capture/route.ts`: nhận `{ rawText, authorId }`
       → gọi `extract()` → `persist()` → trả các item đã tạo.
 - [ ] Trang `src/app/capture/page.tsx`: textarea dán chat + nút "Extract".
@@ -122,16 +131,19 @@
 - [ ] Toast/thông báo lỗi nếu Gemini 429 hoặc validate fail.
 
 **✅ Checkpoint nội bộ:**
+
 - Dán đoạn chat qua UI → thấy item hiện ra → kiểm tra DB có row mới.
 
 🛑 **CHECKPOINT (cần user verify):**
+
 > Không cần biến .env mới (dùng lại DATABASE_URL + GEMINI_API_KEY).
 > User mở `localhost:3000/capture`, dán thử 1 đoạn chat, xác nhận thấy
-> item bóc ra đúng. **DẮNG lại chờ xác nhận.**
+> item bóc ra đúng. **Dừng lại chờ xác nhận.**
 
 ## Phase 4 — RAG hỏi-đáp + citation
 
 **Triển khai:**
+
 - [ ] `src/lib/rag/retrieve.ts`: embed câu hỏi → vector search top-k trên
       `knowledge_item.embedding` (pgvector `<=>`), lấy kèm `source_text`,
       `authored_by`, `created_at`.
@@ -143,24 +155,25 @@
       nguồn click được** (hiện author, nếu `active=false` thì ghi "đã rời tổ chức").
 
 **✅ Checkpoint nội bộ:**
+
 - Hỏi 1 câu về data đã có → câu trả lời đúng + có citation.
 - Hỏi 1 câu không có data → trả "không tìm thấy" (không bịa).
 
 🛑 **CHECKPOINT (cần user verify):**
+
 > Không cần biến .env mới. User mở `/ask`, hỏi thử, xác nhận câu trả lời
-> có trích dẫn nguồn. **DẮNG lại chờ xác nhận.**
+> có trích dẫn nguồn. **Dừng lại chờ xác nhận.**
 
 ## Phase 5 — Dashboard + Decision log
 
 **Triển khai:**
-- [ ] `src/app/dashboard/page.tsx`: đọc từ DB có cấu trúc (KHÔNG xử lý raw):
-      - Timeline decisions (mới nhất trước).
-      - Danh sách blockers đang mở (`attributes.resolved != true`), sắp theo severity.
-      - Đếm nhanh: số decision / blocker / status theo team.
+
+- [ ] `src/app/dashboard/page.tsx`: đọc từ DB có cấu trúc (KHÔNG xử lý raw): - Timeline decisions (mới nhất trước). - Danh sách blockers đang mở (`attributes.resolved != true`), sắp theo severity. - Đếm nhanh: số decision / blocker / status theo team.
 - [ ] `src/app/decisions/page.tsx`: list decision + lý do (reason) + author + nguồn.
 - [ ] Component `KnowledgeCard` dùng chung (hiển type badge, title, author, nguồn).
 
 **✅ Checkpoint nội bộ:**
+
 - Dashboard hiển đúng data đã seed/capture; filter theo team chạy được.
 - (Không có checkpoint user riêng — gộp verify ở Phase 6 sau khi có seed data.)
 
@@ -169,27 +182,28 @@
 > Đây là bước quyết định demo có "wow" hay không. Làm kỹ.
 
 **Triển khai:**
-- [ ] `scripts/seed.ts`:
-      - Tạo 2 team + 4 user (**1 user `active=false`** — để demo "đã rời tổ chức"),
-        có `aliases`.
-      - 20-30 đoạn text thô **có tính liên kết câu chuyện** (một quyết định
-        vendor A do user sẽ rời tổ chức đưa ra; một blocker lặp lại vài tuần; v.v.).
-      - Chạy qua `extract()` + `persist()` **có `sleep` giữa các call** (tránh 429).
+
+- [ ] `scripts/seed.ts`: - Tạo 2 team + 4 user (**1 user `active=false`** — để demo "đã rời tổ chức"),
+      có `aliases`. - 20-30 đoạn text thô **có tính liên kết câu chuyện** (một quyết định
+      vendor A do user sẽ rời tổ chức đưa ra; một blocker lặp lại vài tuần; v.v.). - Chạy qua `extract()` + `persist()` **có `sleep` giữa các call** (tránh 429).
 - [ ] Chuẩn bị file `scripts/demo-questions.md`: 4-5 câu hỏi demo **biết chắc**
       data trả lời được (ví dụ "vì sao chọn vendor A?", "ai biết về X?").
 
 **✅ Checkpoint nội bộ:**
+
 - Sau seed: dashboard đầy đủ, `/ask` trả lời 4-5 câu demo đúng + citation.
 
 🛑 **CHECKPOINT (cần user verify):**
+
 > Không cần biến .env mới. Chạy `npx tsx scripts/seed.ts` (chạy CHẬM, có sleep).
 > User mở dashboard + `/ask`, thử 4-5 câu trong `demo-questions.md`, xác nhận
 > trả lời trúng và có cú "đã rời tổ chức". **Đây là mốc CORE hoàn chỉnh.**
-> **DẮNG lại chờ xác nhận trước khi sang phần 🟡.**
+> **Dừng lại chờ xác nhận trước khi sang phần 🟡.**
 
 ## Phase 7 — Weekly digest + Blocker alert (🟡)
 
 **Triển khai:**
+
 - [ ] `src/lib/digest/generate.ts`: gom status trong tuần từ DB → `gemini-2.5-flash`
       tóm tắt thành 1 bản digest. Đọc từ DB có cấu trúc, KHÔNG xử lý raw.
 - [ ] Trang/section hiển digest tuần trên dashboard.
@@ -202,6 +216,7 @@
 ## Phase 8 — Human-in-the-loop resolve người (🟡)
 
 **Triển khai:**
+
 - [ ] Trang/section liệt kê `item_people` có `resolved=false`.
 - [ ] Với mỗi ca mơ hồ: dropdown chọn user → cập nhật `user_id`, `resolved=true`.
 - [ ] Khi xác nhận: **lưu alias mới** vào `users.aliases` → lần sau tự nhận.
@@ -211,12 +226,14 @@
 ## Phase 9 — Đánh bóng UI + chuẩn bị pitch (🟡)
 
 **Triển khai:**
+
 - [ ] Navbar nối các trang (capture / dashboard / decisions / ask).
 - [ ] Empty states, loading states, lỗi gọn gàng.
 - [ ] Deploy lên Vercel (nối env production).
 - [ ] Rà lại kịch bản demo 3 màn (capture → dashboard → ask) cho mượt.
 
 🛑 **CHECKPOINT (cần user verify) — nếu deploy:**
+
 > User cần thêm **các biến .env trên Vercel** (giống `.env.local`:
 > `DATABASE_URL`, `GEMINI_API_KEY`). Xác nhận link production chạy được.
 
@@ -224,10 +241,10 @@
 
 Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` để copy.
 
-| Biến | Phần cần | Lấy ở đâu |
-|---|---|---|
-| `DATABASE_URL` | Phase 1 trở đi | Supabase → Settings → Database → Connection string (URI) |
-| `GEMINI_API_KEY` | Phase 2 trở đi | https://aistudio.google.com/apikey (free) |
+| Biến             | Phần cần       | Lấy ở đâu                                                |
+| ---------------- | -------------- | -------------------------------------------------------- |
+| `DATABASE_URL`   | Phase 1 trở đi | Supabase → Settings → Database → Connection string (URI) |
+| `GEMINI_API_KEY` | Phase 2 trở đi | https://aistudio.google.com/apikey (free)                |
 
 **Nguyên tắc:** mỗi khi đến checkpoint cần biến mới, agent **dừng lại**, liệt kê
 đúng biến cần thêm và cách lấy, rồi chờ user điền + xác nhận chạy được.
@@ -237,20 +254,21 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 > Sau khi hoàn thành mỗi Phase, agent ghi vào đây: trạng thái, file đã
 > tạo/sửa, đã verify chưa. Giữ ngắn gọn, cập nhật liên tục.
 
-| Phase | Trạng thái | File chính đã tạo/sửa | User đã verify? | Ghi chú |
-|---|---|---|---|---|
-| 0 | 🛑 chờ user verify | Next.js scaffold, shadcn (button/input/textarea/card/badge), src/lib/{db,gemini,extraction,rag}, scripts/, page.tsx landing | ⏳ đang chờ | build + tsc pass |
-| 1 | ✅ xong | schema.ts, db/index.ts, drizzle.config.ts, scripts/_env.ts, db-setup.ts, db-check.ts, drizzle/0000_*.sql | ✅ đã verify (DB OK) | 5 bảng trên Supabase, CRUD chạy |
-| 2 | ⏳ | | | |
-| 3 | ⏳ | | | |
-| 4 | ⏳ | | | |
-| 5 | ⏳ | | | |
-| 6 | ⏳ | | | |
-| 7 | ⏳ | | | |
-| 8 | ⏳ | | | |
-| 9 | ⏳ | | | |
+| Phase | Trạng thái | File chính đã tạo/sửa                                                                                                       | User đã verify?      | Ghi chú                         |
+| ----- | ---------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------- |
+| 0     | ✅ xong    | Next.js scaffold, shadcn (button/input/textarea/card/badge), src/lib/{db,gemini,extraction,rag}, scripts/, page.tsx landing | ✅ đã verify         | build + tsc pass, dev chạy OK   |
+| 1     | ✅ xong    | schema.ts, db/index.ts, drizzle.config.ts, scripts/_env.ts, db-setup.ts, db-check.ts, drizzle/0000_\*.sql                   | ✅ đã verify (DB OK) | 5 bảng trên Supabase, CRUD chạy |
+| 2     | ✅ xong    | gemini/client.ts, gemini/embed.ts, extraction/{schema,prompt,extract,persist}.ts, scripts/extract-check.ts | ✅ EXTRACT OK | đổi SDK @google/genai; guard UUID |
+| 3     | ⏳         |                                                                                                                             |                      |                                 |
+| 4     | ⏳         |                                                                                                                             |                      |                                 |
+| 5     | ⏳         |                                                                                                                             |                      |                                 |
+| 6     | ⏳         |                                                                                                                             |                      |                                 |
+| 7     | ⏳         |                                                                                                                             |                      |                                 |
+| 8     | ⏳         |                                                                                                                             |                      |                                 |
+| 9     | ⏳         |                                                                                                                             |                      |                                 |
 
 **Nhật ký chi tiết (append theo thời gian):**
+
 - **Phase 0:** Scaffold Next.js 16 + React 19 + Tailwind v4 (App Router, src-dir,
   alias `@/*`). Cài deps runtime: `@google/generative-ai`, `drizzle-orm`,
   `postgres`, `zod`. Dev deps: `drizzle-kit`, `tsx`, `dotenv`. Cấu hình shadcn/ui
@@ -269,6 +287,16 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   User đã tạo Supabase + điền `DATABASE_URL`. **VERIFIED: db:check in "DB OK".**
   Fix: lỗi ES module hoisting (import chạy trước dotenv.config) → tách
   `scripts/_env.ts` import đầu tiên để nạp `.env.local` trước mọi import.
+- **Phase 2:** Gemini client + Extraction Engine. **Đổi SDK từ
+  `@google/generative-ai` (deprecated, không hỗ trợ outputDimensionality) sang
+  `@google/genai` v2** để giữ embedding 768 chiều. `embed()` dùng
+  gemini-embedding-001 + outputDimensionality=768. `extract()` dùng
+  gemini-2.5-flash structured output, nhúng roster để resolve người, attributes
+  qua attributes_json (string) rồi parse. Zod validate. `persist()` tạo embedding +
+  ghi knowledge_item & item_people, **guard UUID** (user_id không hợp lệ → chưa
+  resolve, graceful degradation). User đã điền `GEMINI_API_KEY`.
+  **VERIFIED: extract:check bóc 5 item đúng loại, resolve Bob về UUID, embedding
+  OK, ghi DB OK → "EXTRACT OK".**
 
 ---
 
