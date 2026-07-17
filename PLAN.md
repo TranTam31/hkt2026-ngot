@@ -261,7 +261,7 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
 | 2     | ✅ xong    | gemini/client.ts, gemini/embed.ts, extraction/{schema,prompt,extract,persist}.ts, scripts/extract-check.ts | ✅ EXTRACT OK | đổi SDK @google/genai; guard UUID |
 | 3     | 🛑 chờ user verify | api/capture, api/users, app/capture/page.tsx, db/queries.ts, scripts/seed-users.ts | ⏳ đang chờ | HTTP test OK (decision+blocker, resolve "chị Alice") |
 | 4     | 🛑 chờ user verify | rag/retrieve.ts, rag/answer.ts, api/ask/route.ts, app/ask/page.tsx | ⏳ đang chờ | HTTP test OK: có data → có citation; không data → "không tìm thấy" |
-| 5     | ⏳         |                                                                                                                             |                      |                                 |
+| 5     | 🛑 chờ user verify | queries (getItemsByType/getOpenBlockers/countByType), components/knowledge-card.tsx, nav.tsx, lib/types.ts, app/dashboard+decisions, layout nav | ⏳ đang chờ | HTTP: /dashboard + /decisions render 200, hiện đúng data |
 | 6     | ⏳         |                                                                                                                             |                      |                                 |
 | 7     | ⏳         |                                                                                                                             |                      |                                 |
 | 8     | ⏳         |                                                                                                                             |                      |                                 |
@@ -313,6 +313,15 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   → trả lời + citation; câu không data → "không tìm thấy" (found=false, 0 nguồn).**
   Lưu ý: trên data test lộn xộn model đôi khi gán nhầm "đã rời" — data demo
   sạch (Phase 6) sẽ chuẩn hơn.
+- **Phase 5:** Dashboard + Decision log. Thêm queries `getItemsByType`,
+  `getOpenBlockers` (attributes->>'resolved' != true), `countByType`. Component
+  `KnowledgeCard` dùng chung (type badge, attributes, author+"đã rời", nguồn gốc).
+  `lib/types.ts` (typeColor, fmtDate). `Nav` thêm vào layout. Trang `/dashboard`
+  (stats + blocker đang mở + quyết định gần đây) và `/decisions` (list decision).
+  Server components, force-dynamic. **VERIFIED qua HTTP: /dashboard + /decisions
+  render 200, hiện đúng decision (PostgreSQL) + blocker (cổng thanh toán).**
+  Lưu ý vận hành: kill dev server phải tìm đúng PID giữ port (netstat) rồi
+  taskkill //PID — KHÔNG taskkill //IM node.exe (giết hết node của user).
 
 ---
 
