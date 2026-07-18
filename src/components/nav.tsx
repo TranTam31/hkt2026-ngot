@@ -18,7 +18,7 @@ export function Nav({ user }: { user: CurrentUser | null }) {
     <header className="border-b">
       <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3 text-sm">
         <Link href="/dashboard" className="mr-4 font-semibold">
-          OrgMemory
+          Work Pulse
         </Link>
         {LINKS.map((l) => (
           <Link

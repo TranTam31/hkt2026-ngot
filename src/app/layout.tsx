@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OrgMemory — Institutional Memory System",
+  title: "Work Pulse — Institutional Memory System",
   description:
     "Biến những cuộc trò chuyện rải rác thành trí nhớ tổ chức có cấu trúc.",
 };

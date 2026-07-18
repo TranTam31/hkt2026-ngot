@@ -16,7 +16,7 @@ export default function LoginPage() {
     <main className="mx-auto flex min-h-[80vh] max-w-sm flex-col justify-center px-6">
       <h1 className="text-2xl font-bold tracking-tight">Đăng nhập</h1>
       <p className="text-muted-foreground mt-1 text-sm">
-        OrgMemory — trí nhớ tổ chức.
+        Work Pulse — trí nhớ tổ chức.
       </p>
 
       <form action={action} className="mt-6 space-y-4">
