@@ -1,8 +1,18 @@
 import { CHAT_MODEL, generateWithRetry } from "@/lib/gemini/client";
 import { Type, type Schema } from "@google/genai";
 import { embed } from "@/lib/gemini/embed";
-import { retrieveByEmbedding, type RetrievedChunk } from "@/lib/rag/retrieve";
+import {
+  retrieveByEmbedding,
+  retrieveDocumentItemsByEmbedding,
+  type RetrievedChunk,
+} from "@/lib/rag/retrieve";
+import type { RetrievalViewerId } from "@/lib/rag/access";
 import type { ExtractedItem } from "./schema";
+import {
+  RELATED_MAX_DISTANCE,
+  RETRIEVAL_CANDIDATES,
+  selectRelatedForCandidate,
+} from "./reconcile-scope";
 
 // Quan hệ giữa candidate mới và tri thức đã có.
 export type Verdict = "new" | "duplicate" | "supersedes" | "relates_to";
@@ -16,6 +26,7 @@ export type RelatedRef = {
   authorActive: boolean | null;
   createdAt: string;
   distance: number;
+  attributes: Record<string, unknown>;
 };
 
 // Một candidate item đã được đối chiếu với kho tri thức.
@@ -66,11 +77,9 @@ function refFromChunk(c: RetrievedChunk): RelatedRef {
     authorActive: c.authorActive,
     createdAt: c.createdAt,
     distance: c.distance,
+    attributes: c.attributes,
   };
 }
-
-// Chỉ coi là "liên quan đủ gần" nếu cosine distance dưới ngưỡng này.
-const RELATED_MAX_DISTANCE = 0.55;
 
 /**
  * Đối chiếu các candidate với kho tri thức đã có.
@@ -81,17 +90,44 @@ const RELATED_MAX_DISTANCE = 0.55;
  */
 export async function reconcile(
   items: ExtractedItem[],
+  viewerId: RetrievalViewerId,
+  sourceDocumentId: string | null = null,
+  sourceDocumentViewerId: RetrievalViewerId = viewerId,
 ): Promise<ReconciledItem[]> {
   // B1: embed + search song song cho từng candidate.
   const prepared = await Promise.all(
     items.map(async (it) => {
-      const text = [it.title, it.body, it.source_span]
-        .filter(Boolean)
-        .join("\n");
+      // Embedding canonical chỉ dùng phần sẽ được công bố. Không mã hoá raw
+      // source_span private vào vector của knowledge_item org.
+      const text = [it.title, it.body].filter(Boolean).join("\n");
       const embedding = await embed(text);
-      const chunks = await retrieveByEmbedding(embedding, 4);
-      const related = chunks
-        .filter((c) => c.distance <= RELATED_MAX_DISTANCE)
+      const [chunks, previousDocumentItems] = await Promise.all([
+        retrieveByEmbedding(embedding, RETRIEVAL_CANDIDATES, {
+          viewerId,
+          maxDistance: RELATED_MAX_DISTANCE,
+        }),
+        sourceDocumentId
+          ? retrieveDocumentItemsByEmbedding(
+              sourceDocumentId,
+              embedding,
+              RETRIEVAL_CANDIDATES,
+              sourceDocumentViewerId,
+            )
+          : Promise.resolve([]),
+      ]);
+      const forcedPrevious = selectRelatedForCandidate(
+        it,
+        previousDocumentItems,
+        4,
+        Number.POSITIVE_INFINITY,
+      );
+      const globallyRelated = selectRelatedForCandidate(it, chunks, 4);
+      const related = [...forcedPrevious, ...globallyRelated]
+        .filter(
+          (chunk, index, all) =>
+            all.findIndex((candidate) => candidate.id === chunk.id) === index,
+        )
+        .slice(0, 4)
         .map(refFromChunk);
       return { it, embedding, related };
     }),
@@ -154,7 +190,7 @@ async function classifyBatch(
     const existing = c.related
       .map(
         (r) =>
-          `    - id=${r.id} | loại=${r.type} | "${r.title}" | gốc: "${r.sourceText}"`,
+          `    - id=${r.id} | loại=${r.type} | "${r.title}" | context=${JSON.stringify(r.attributes)} | gốc: "${r.sourceText}"`,
       )
       .join("\n");
     return `CANDIDATE ${batchIndex}:
@@ -180,6 +216,13 @@ Với MỖI candidate (theo candidate_index), phân loại quan hệ so với tr
 
 Nếu duplicate/supersedes/relates_to, đặt target_id = id item đã có phù hợp nhất.
 Nếu new, target_id = null. rationale: giải thích NGẮN GỌN tiếng Việt (1 câu).
+Chỉ dùng duplicate/supersedes khi hai item nói về CÙNG một đối tượng nghiệp vụ
+trong cùng project/process/subject. Hai câu giống chữ nhưng khác đối tượng là new.
+duplicate bắt buộc cùng type. supersedes ĐƯỢC PHÉP đổi type khi cùng một sự việc
+thay đổi trạng thái theo thời gian (VD risk/blocker → status đã gỡ, status → decision);
+nếu chỉ có liên hệ nhân quả hoặc bổ sung thì relates_to.
+Với outcome, ưu tiên target là decision/action_item/status mà nó nêu kết quả.
+Với lesson, ưu tiên target là outcome/decision/sự cố làm căn cứ cho bài học.
 Trả đủ kết quả cho mọi candidate_index từ 0 đến ${candidates.length - 1}.`;
 
   const result = await generateWithRetry({
@@ -213,10 +256,20 @@ Trả đủ kết quả cho mọi candidate_index từ 0 đến ${candidates.len
       r.target_id && c.related.some((x) => x.id === r.target_id)
         ? r.target_id
         : null;
+    let verdict = r.verdict ?? "new";
+    const target = valid ? c.related.find((item) => item.id === valid) : null;
+    if (
+      target &&
+      verdict === "duplicate" &&
+      target.type !== c.it.type
+    ) {
+      verdict = "relates_to";
+    }
+    if (!valid && verdict !== "new") verdict = "new";
     map.set(candidates[r.candidate_index]._origIndex, {
-      verdict: r.verdict ?? "new",
+      verdict,
       rationale: r.rationale ?? "",
-      targetId: r.verdict === "new" ? null : valid,
+      targetId: verdict === "new" ? null : valid,
     });
   }
   return map;

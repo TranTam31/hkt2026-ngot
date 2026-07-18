@@ -12,6 +12,7 @@
  * Rule minh bạch, giải thích được → an toàn khi demo, không rủi ro 429.
  */
 import { getBlockerSignals, type BlockerWithSignals } from "@/lib/db/queries";
+import { operationalTimestamp } from "@/lib/surface/operational-time";
 
 export type RadarLevel = "critical" | "warning" | "normal";
 
@@ -28,9 +29,9 @@ export type RadarBlocker = {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function ageInDays(iso: string): number {
-  const t = new Date(iso).getTime();
-  if (isNaN(t)) return 0;
+function ageInDays(item: BlockerWithSignals): number {
+  const t = operationalTimestamp(item.attributes, item.createdAt);
+  if (t <= 0) return 0;
   return Math.max(0, Math.floor((Date.now() - t) / DAY_MS));
 }
 
@@ -92,7 +93,7 @@ function scoreOne(
   all: BlockerWithSignals[],
 ): RadarBlocker {
   const resolved = isResolved(item);
-  const ageDays = ageInDays(item.createdAt);
+  const ageDays = ageInDays(item);
   const reasons: string[] = [];
   let score = 0;
 

@@ -5,6 +5,7 @@ import { users, teams } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { setSession, clearSession } from "./session";
+import { hashPassword, passwordNeedsUpgrade, verifyPassword } from "./password";
 
 export type AuthState = { error: string } | null;
 
@@ -39,7 +40,7 @@ export async function registerAction(
     .values({
       name,
       username,
-      password, // ⚠️ plaintext — chỉ cho demo
+      password: await hashPassword(password),
       teamId,
       active: true,
       aliases: [name],
@@ -50,7 +51,7 @@ export async function registerAction(
   redirect("/dashboard");
 }
 
-/** Đăng nhập: khớp username + password (plaintext). */
+/** Đăng nhập; password plaintext legacy được nâng cấp hash ngay khi khớp. */
 export async function loginAction(
   _prev: AuthState,
   form: FormData,
@@ -63,13 +64,20 @@ export async function loginAction(
   }
 
   const [row] = await db
-    .select({ id: users.id, password: users.password })
+    .select({ id: users.id, password: users.password, active: users.active })
     .from(users)
     .where(eq(users.username, username))
     .limit(1);
 
-  if (!row || row.password !== password) {
+  if (!row || !row.active || !row.password || !(await verifyPassword(password, row.password))) {
     return { error: "Sai tên đăng nhập hoặc mật khẩu." };
+  }
+
+  if (passwordNeedsUpgrade(row.password)) {
+    await db
+      .update(users)
+      .set({ password: await hashPassword(password) })
+      .where(eq(users.id, row.id));
   }
 
   await setSession(row.id);

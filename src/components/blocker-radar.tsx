@@ -1,4 +1,3 @@
-import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { fmtDate } from "@/lib/types";
 import type { RadarBlocker } from "@/lib/surface/blocker-radar";

@@ -12,20 +12,29 @@ type Source = {
   title: string;
   body: string;
   sourceText: string;
+  sourceLink: string | null;
   createdAt: string;
   authorName: string | null;
   authorActive: boolean | null;
+  revision: number;
+  isCurrent: boolean;
+  sourceName: string | null;
+  sourceVersion: number | null;
+  sourceLocator: Record<string, unknown>;
+  sourceNumber?: number;
 };
 
 type AskResult = {
   answer: string;
   sources: Source[];
   found: boolean;
+  retrievalMode: "current" | "history";
 };
 
 const SUGGESTED = [
   "Tại sao chọn database này?",
   "Có blocker nào đang tồn tại không?",
+  "Quyết định này đã thay đổi qua các phiên bản như thế nào?",
   "Ai biết về rate limit của cổng thanh toán?",
 ];
 
@@ -65,7 +74,7 @@ export default function AskPage() {
         Hỏi bằng tiếng Việt tự nhiên — câu trả lời luôn kèm nguồn gốc.
       </p>
 
-      <div className="mt-6 flex gap-2">
+      <div className="mt-6 flex flex-col gap-2 sm:flex-row">
         <Input
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
@@ -103,6 +112,12 @@ export default function AskPage() {
               <CardTitle className="text-base">Trả lời</CardTitle>
             </CardHeader>
             <CardContent>
+              <div className="mb-2 text-xs text-muted-foreground">
+                Chế độ:{" "}
+                {result.retrievalMode === "history"
+                  ? "lịch sử phiên bản"
+                  : "dữ liệu hiện hành"}
+              </div>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">
                 {result.answer}
               </p>
@@ -119,14 +134,27 @@ export default function AskPage() {
                   <Card key={s.id}>
                     <CardContent className="space-y-2 py-4 text-sm">
                       <div className="flex items-center gap-2">
-                        <Badge variant="outline">[Nguồn {i + 1}]</Badge>
+                        <Badge variant="outline">
+                          [Nguồn {s.sourceNumber ?? i + 1}]
+                        </Badge>
                         <Badge variant="secondary">{s.type}</Badge>
+                        <Badge variant={s.isCurrent ? "secondary" : "outline"}>
+                          r{s.revision} · {s.isCurrent ? "hiện hành" : "lịch sử"}
+                        </Badge>
                         <span className="font-medium">{s.title}</span>
                       </div>
                       <p className="border-l-2 pl-3 text-xs italic text-muted-foreground">
                         {s.sourceText}
                       </p>
                       <div className="text-xs text-muted-foreground">
+                        {s.sourceName && (
+                          <div className="mb-1">
+                            Tài liệu: <span className="font-medium">{s.sourceName}</span>
+                            {s.sourceVersion !== null && ` · bản ${s.sourceVersion}`}
+                            {Object.keys(s.sourceLocator ?? {}).length > 0 &&
+                              ` · ${JSON.stringify(s.sourceLocator)}`}
+                          </div>
+                        )}
                         {s.authorName ? (
                           <>
                             Đóng góp bởi{" "}
@@ -140,6 +168,19 @@ export default function AskPage() {
                         ) : (
                           "Người đóng góp: không rõ"
                         )}
+                        {s.sourceLink &&
+                          (/^(https?:\/\/|\/)/.test(s.sourceLink) ? (
+                            <a
+                              href={s.sourceLink}
+                              className="ml-2 underline"
+                              target={s.sourceLink.startsWith("http") ? "_blank" : undefined}
+                              rel="noreferrer"
+                            >
+                              Mở nguồn
+                            </a>
+                          ) : (
+                            <span className="ml-2">· {s.sourceLink}</span>
+                          ))}
                       </div>
                     </CardContent>
                   </Card>

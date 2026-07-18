@@ -3,7 +3,8 @@ import { logoutAction } from "@/lib/auth/actions";
 import type { CurrentUser } from "@/lib/auth/session";
 
 const LINKS = [
-  { href: "/capture", label: "Capture" },
+  { href: "/capture", label: "Kế hoạch" },
+  { href: "/documents", label: "Tài liệu" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/decisions", label: "Quyết định" },
   { href: "/resolve", label: "Gán danh tính" },

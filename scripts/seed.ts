@@ -25,6 +25,7 @@ import {
 import { extract } from "@/lib/extraction/extract";
 import { persistItems } from "@/lib/extraction/persist";
 import type { RosterEntry } from "@/lib/extraction/prompt";
+import { hashPassword } from "@/lib/auth/password";
 
 const SLEEP_MS = 1500;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -96,17 +97,21 @@ async function seedRoster(): Promise<Map<string, string>> {
     ])
     .returning();
 
+  const demoPasswords = await Promise.all(
+    Array.from({ length: 6 }, () => hashPassword("123456")),
+  );
+
   const rows = await db
     .insert(users)
     .values([
-      // Credential demo: username = tên không dấu, password = "123456" (plaintext).
+      // Credential demo: username = tên không dấu; password mặc định được hash.
       {
         name: "Hạnh Mai",
         role: "Head of Program",
         aliases: ["Hạnh", "chị Hạnh", "Hanh"],
         teamId: program.id,
         username: "hanh",
-        password: "123456",
+        password: demoPasswords[0],
       },
       {
         name: "Sơn Vũ",
@@ -114,7 +119,7 @@ async function seedRoster(): Promise<Map<string, string>> {
         aliases: ["Sơn", "anh Sơn", "Son"],
         teamId: tech.id,
         username: "son",
-        password: "123456",
+        password: demoPasswords[1],
       },
       {
         name: "Giang Nguyễn",
@@ -122,7 +127,7 @@ async function seedRoster(): Promise<Map<string, string>> {
         aliases: ["Giang", "chị Giang"],
         teamId: ops.id,
         username: "giang",
-        password: "123456",
+        password: demoPasswords[2],
       },
       // Tình nguyện viên phụ trách địa điểm + vendor — RỜI sau tháng 2.
       // Giữ active=false để demo "đã rời tổ chức" nhưng KHÔNG xóa.
@@ -133,7 +138,7 @@ async function seedRoster(): Promise<Map<string, string>> {
         teamId: ops.id,
         active: false,
         username: "minh",
-        password: "123456",
+        password: demoPasswords[3],
       },
       // Minh thứ HAI — cùng biệt danh "Minh" → tạo ca TRÙNG TÊN để demo Phase 8.
       // Active, team Tech. Khi chat viết "Minh" → mơ hồ giữa các người.
@@ -143,7 +148,7 @@ async function seedRoster(): Promise<Map<string, string>> {
         aliases: ["Minh"],
         teamId: tech.id,
         username: "minhtran",
-        password: "123456",
+        password: demoPasswords[4],
       },
       // Minh thứ BA (active) — để paste LIVE "Minh" vẫn ra ambiguous dù Minh Phạm
       // đã rời. Hai Minh active (Minh Trần + Minh Lê) → trùng tên khi demo.
@@ -153,7 +158,7 @@ async function seedRoster(): Promise<Map<string, string>> {
         aliases: ["Minh"],
         teamId: program.id,
         username: "minhle",
-        password: "123456",
+        password: demoPasswords[5],
       },
     ])
     .returning({ id: users.id, name: users.name });
@@ -172,6 +177,7 @@ async function buildRosterEntries(): Promise<RosterEntry[]> {
       name: users.name,
       aliases: users.aliases,
       teamId: users.teamId,
+      active: users.active,
     })
     .from(users);
   const teamRows = await db.select().from(teams);
@@ -181,6 +187,7 @@ async function buildRosterEntries(): Promise<RosterEntry[]> {
     name: r.name,
     aliases: r.aliases ?? [],
     team: r.teamId ? teamName.get(r.teamId) ?? null : null,
+    active: r.active,
   }));
 }
 
