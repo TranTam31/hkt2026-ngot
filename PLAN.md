@@ -220,18 +220,34 @@
 > trả lời trúng và có cú "đã rời tổ chức". **Đây là mốc CORE hoàn chỉnh.**
 > **Dừng lại chờ xác nhận trước khi sang phần 🟡.**
 
-## Phase 7 — Weekly digest + Blocker alert (🟡)
+## Phase 7 — Proactive Surface: Blocker Radar + Catch Me Up (🟡) ✅
 
-**Triển khai:**
+> **Đã thảo luận lại & chốt:** thay "weekly digest" bằng hướng sát nỗi đau hơn.
+> Quyết định: **Blocker Radar** (đánh nỗi đau #2 "blocker nổi lên quá muộn"),
+> **rule-based thuần** (không LLM → không lo 429 lúc demo), đơn vị thời gian
+> **"kể từ lần xem cuối" (catch-me-up)** thay vì weekly cứng.
 
-- [ ] `src/lib/digest/generate.ts`: gom status trong tuần từ DB → `gemini-2.5-flash`
-      tóm tắt thành 1 bản digest. Đọc từ DB có cấu trúc, KHÔNG xử lý raw.
-- [ ] Trang/section hiển digest tuần trên dashboard.
-- [ ] Blocker alert: query blocker `severity=high` hoặc lặp nhiều tuần →
-      highlight lên đầu dashboard (màu cảnh báo + owner + số tuần chờ).
+**Triển khai (đã xong):**
 
-**✅ Checkpoint nội bộ:** digest sinh ra hợp lý; blocker high nổi lên đúng.
-(Không cần user checkpoint riêng.)
+- [x] `src/lib/surface/blocker-radar.ts` — `scoreBlockers()`: chấm điểm rule thuần
+      theo tín hiệu: **owner đã rời** (+40), **lặp lại** (+25), **tuổi kẹt** (7d/21d),
+      **severity high** (+15), **chưa có owner** (+10) → 🔴critical/🟡warning/⚪normal +
+      lý do bằng chữ. `topicKey`+`strongWords` (bỏ dấu + bỏ từ chung) để đếm lặp.
+- [x] `src/lib/surface/catch-up.ts` — `getChangesSince(days)`: gom quyết định mới /
+      blocker mới / đã gỡ / **supersede** (đọc `item_links`) trong 7/30/90 ngày.
+- [x] `src/components/blocker-radar.tsx` + `catch-up.tsx`; `/dashboard` đặt **Radar
+      trên cùng**, rồi Catch-me-up (nav range 7/30/90 qua `?since=`).
+- [x] `getBlockerSignals()` trong queries.ts (blocker + người liên quan + active).
+- [x] Seed thêm 1 **blocker đang mở** (day-6, diễn giả ethics chưa ai nhận) → radar
+      có cái báo đỏ live. `scripts/radar-check.ts` verify.
+
+**✅ Verify:** radar đứng đầu = GPU day-22 [120] với "người liên quan đã rời
+(Minh Phạm) · lặp 2 lần · kẹt 22 ngày · mức cao · chưa có người nhận" — nối
+thẳng cú "người đã rời". build + tsc pass.
+
+> ⚠️ **Lưu ý demo:** catch-up "đổi quyết định (supersede)" = 0 với data seed
+> (seed chạy từng beat độc lập, không tạo link). Supersede sẽ hiện sau khi
+> commit DATA B live ở /capture lúc demo — đúng luồng human-in-the-loop.
 
 ## Phase 8 — Human-in-the-loop resolve người (🟡)
 

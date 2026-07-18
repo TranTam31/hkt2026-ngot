@@ -1,8 +1,11 @@
 import {
   getItemsByType,
-  getOpenBlockers,
   countByType,
 } from "@/lib/db/queries";
+import { scoreBlockers } from "@/lib/surface/blocker-radar";
+import { getChangesSince } from "@/lib/surface/catch-up";
+import { BlockerRadar } from "@/components/blocker-radar";
+import { CatchUpPanel } from "@/components/catch-up";
 import { KnowledgeCard } from "@/components/knowledge-card";
 import { Card, CardContent } from "@/components/ui/card";
 import { typeColor } from "@/lib/types";
@@ -27,10 +30,18 @@ function Stat({ label, value, type }: { label: string; value: number; type?: str
   );
 }
 
-export default async function DashboardPage() {
-  const [decisions, blockers, counts] = await Promise.all([
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ since?: string }>;
+}) {
+  const { since } = await searchParams;
+  const sinceDays = [7, 30, 90].includes(Number(since)) ? Number(since) : 7;
+
+  const [decisions, radar, catchUp, counts] = await Promise.all([
     getItemsByType("decision", 10),
-    getOpenBlockers(),
+    scoreBlockers(),
+    getChangesSince(sinceDays),
     countByType(),
   ]);
 
@@ -64,22 +75,13 @@ export default async function DashboardPage() {
             <Stat label="risk" value={counts.risk ?? 0} type="risk" />
           </div>
 
-          <section className="mt-10">
-            <h2 className="mb-3 text-lg font-semibold">
-              🚧 Blocker đang mở ({blockers.length})
-            </h2>
-            {blockers.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                Không có blocker nào đang mở. 🎉
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {blockers.map((b) => (
-                  <KnowledgeCard key={b.id} item={b} />
-                ))}
-              </div>
-            )}
-          </section>
+          <div className="mt-10">
+            <BlockerRadar blockers={radar} />
+          </div>
+
+          <div className="mt-10">
+            <CatchUpPanel data={catchUp} />
+          </div>
 
           <section className="mt-10">
             <h2 className="mb-3 text-lg font-semibold">

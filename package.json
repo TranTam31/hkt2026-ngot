@@ -17,7 +17,8 @@
     "seed": "tsx scripts/seed.ts",
     "seed:reset": "tsx scripts/seed-reset.ts",
     "seed:verify": "tsx scripts/seed-verify.ts",
-    "demo:check": "tsx scripts/demo-check.ts"
+    "demo:check": "tsx scripts/demo-check.ts",
+    "radar:check": "tsx scripts/radar-check.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

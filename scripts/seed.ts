@@ -333,6 +333,15 @@ Giang: nhẹ cả người`,
 Hạnh: ừ đúng, để tính sau`,
     },
     {
+      day: 6,
+      author: "Hạnh Mai",
+      platform: "Slack",
+      context: "#aiv-workshop-2026",
+      text: `Hạnh: còn một việc đang kẹt chưa ai lo ⚠️ — track AI ethics vẫn chưa chốt được diễn giả, còn 1 slot trống mà sự kiện thì sắp tới. Cái này đang block việc chốt agenda cuối cùng, cần người nhận gấp.
+Sơn: em bận track RAG rồi, không ôm thêm nổi
+Giang: để mình hỏi thử mối bên ngoài xem`,
+    },
+    {
       day: 5,
       author: "Hạnh Mai",
       platform: "Email",

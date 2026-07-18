@@ -1,6 +1,6 @@
 import { db } from "./index";
-import { users, teams, knowledgeItem } from "./schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { users, teams, knowledgeItem, itemPeople } from "./schema";
+import { eq, desc, sql, inArray } from "drizzle-orm";
 import type { RosterEntry } from "@/lib/extraction/prompt";
 
 export type ItemRow = {
@@ -101,6 +101,66 @@ export async function getRoster(): Promise<RosterEntry[]> {
     aliases: r.aliases ?? [],
     team: r.team,
   }));
+}
+
+/** Một người liên quan tới blocker (cho radar tính tín hiệu owner đã rời). */
+export type BlockerPerson = {
+  rawName: string;
+  relation: string;
+  resolved: boolean;
+  userName: string | null;
+  userActive: boolean | null;
+};
+
+export type BlockerWithSignals = ItemRow & {
+  people: BlockerPerson[];
+};
+
+/**
+ * Lấy MỌI blocker (cả đã/chưa resolved) kèm người liên quan + active status,
+ * để blocker-radar chấm điểm. Chỉ đọc DB có cấu trúc, không xử raw.
+ */
+export async function getBlockerSignals(): Promise<BlockerWithSignals[]> {
+  const rows = await db
+    .select(itemSelect)
+    .from(knowledgeItem)
+    .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
+    .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
+    .where(eq(knowledgeItem.type, "blocker"))
+    .orderBy(desc(knowledgeItem.createdAt));
+
+  const items = normalizeRows(rows);
+  if (items.length === 0) return [];
+
+  // Lấy người liên quan của các blocker này trong 1 query.
+  const ids = items.map((i) => i.id);
+  const peopleRows = await db
+    .select({
+      itemId: itemPeople.itemId,
+      rawName: itemPeople.rawName,
+      relation: itemPeople.relation,
+      resolved: itemPeople.resolved,
+      userName: users.name,
+      userActive: users.active,
+    })
+    .from(itemPeople)
+    .leftJoin(users, eq(itemPeople.userId, users.id))
+    .where(inArray(itemPeople.itemId, ids));
+
+  const byItem = new Map<string, BlockerPerson[]>();
+  for (const p of peopleRows) {
+    const arr = byItem.get(p.itemId) ?? [];
+    arr.push({
+      rawName: p.rawName,
+      relation: p.relation,
+      resolved: p.resolved,
+      userName: p.userName ?? null,
+      userActive: p.userActive ?? null,
+    });
+    byItem.set(p.itemId, arr);
+  }
+
+  return items.map((i) => ({ ...i, people: byItem.get(i.id) ?? [] }));
 }
 
 /** Danh sách user cho dropdown chọn author (gồm cả người đã rời tổ chức). */
