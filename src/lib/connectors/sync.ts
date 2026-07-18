@@ -54,11 +54,20 @@ export async function runGmailSync(userId: string): Promise<SyncOutcome> {
     }),
   );
 
-  // 1) Lấy về + dedup trong mẻ.
+  // Roster tải trước — cần email thành viên để dựng bộ lọc Gmail.
+  const roster = await loadRosterPeople();
+  const memberEmails = roster
+    .map((p) => p.email)
+    .filter((e): e is string => Boolean(e));
+
+  // 1) Lấy về + dedup trong mẻ. Bộ lọc: (email thành viên from/to) OR label.
+  // Lần đầu (chưa có cursor) chỉ backfill 3 ngày gần nhất; các lần sau
+  // đi theo cursor nên backfillDays không ảnh hưởng.
   const { events, nextCursor } = await connector.fetch({
     cursor: state.cursor,
     filterLabel: state.filterLabel,
-    backfillDays: 90,
+    memberEmails,
+    backfillDays: 3,
     maxEvents: 25,
   });
   const deduped = dedupBatch(events);
@@ -67,7 +76,6 @@ export async function runGmailSync(userId: string): Promise<SyncOutcome> {
   const fresh = await filterNewByDb(deduped);
 
   // 3) Lưu email thô (kho nguồn) + resolve tác giả.
-  const roster = await loadRosterPeople();
   await saveRawEmails(userId, fresh, roster);
 
   // 4) Extract từng event → đề xuất.

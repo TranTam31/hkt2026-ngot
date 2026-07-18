@@ -52,16 +52,32 @@ export class GmailConnector implements Connector {
 }
 
 // ── Query builder ──
-function buildQuery(params: FetchParams): string {
-  const parts: string[] = [];
-  if (params.filterLabel) parts.push(`label:${params.filterLabel}`);
+// Kết hợp 2 tiêu chí bằng OR trong MỘT query (không lặp nhiều lần gọi API):
+//   (from/to của thành viên tổ chức)  OR  (label AIV)
+// Lọc theo email thành viên chắc chắn hơn vì không phụ thuộc việc gắn nhãn.
+export function buildQuery(params: FetchParams): string {
+  const clauses: string[] = [];
+
+  // Từng email thành viên → (from:x OR to:x) — to: ở Gmail bao gồm cả cc.
+  const emails = (params.memberEmails ?? [])
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  for (const e of emails) {
+    clauses.push(`from:${e}`);
+    clauses.push(`to:${e}`);
+  }
+
+  if (params.filterLabel) clauses.push(`label:${params.filterLabel}`);
+
   const afterSec = params.cursor
     ? Number(params.cursor)
     : Math.floor(
         (Date.now() - (params.backfillDays ?? 90) * 86400_000) / 1000,
       );
-  parts.push(`after:${afterSec}`);
-  return parts.join(" ");
+
+  // Nếu có tiêu chí nào → bọc trong {..} (Gmail hiểu là OR) + giới hạn thời gian.
+  const scope = clauses.length > 0 ? `{${clauses.join(" ")}}` : "";
+  return `${scope} after:${afterSec}`.trim();
 }
 
 function cursorToMs(cursor: string | null): number {

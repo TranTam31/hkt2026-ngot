@@ -47,6 +47,12 @@ export type FetchParams = {
   cursor: string | null;
   /** Bộ lọc phạm vi (Gmail: tên label). */
   filterLabel?: string | null;
+  /**
+   * Email của các thành viên tổ chức. Lấy email có liên quan (from/to/cc)
+   * tới bất kỳ địa chỉ nào trong danh sách này — chắc chắn hơn label
+   * (không phụ thuộc việc người dùng nhớ gắn nhãn).
+   */
+  memberEmails?: string[];
   /** Backfill: số ngày lùi về khi chưa có cursor. */
   backfillDays?: number;
   /** Giới hạn số event mỗi lần (tránh quá tải / rate limit). */

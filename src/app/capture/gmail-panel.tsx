@@ -135,7 +135,8 @@ function PanelHeader(props: {
         <div>
           <p className="text-sm font-medium">Kết nối Gmail</p>
           <p className="text-xs text-muted-foreground">
-            Tự động hút email có nhãn cụ thể → bóc tri thức → bạn duyệt.
+            Hút email liên quan thành viên tổ chức (from/to) hoặc có nhãn AIV
+            → bóc tri thức → bạn duyệt.
           </p>
         </div>
       </div>

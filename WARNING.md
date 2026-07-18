@@ -11,3 +11,5 @@ Cho tôi 1 ví dụ để demo được cái /plan kia.
 Thêm 1 cái /summary nữa, là để tổng hợp báo cáo. Hehe, hay vcl. Được đấy. Mọi thứ đều xoay quanh chatbot.
 
 Ờm... lấy mail thì sẽ lấy với những user trong tổ chức, và có liên kết qua mail thôi. Hạn chế lấy từ những cái nơi khác
+
+Khoan, là nó lưu các mail vào db à????
