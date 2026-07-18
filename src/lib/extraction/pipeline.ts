@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { extract } from "./extract";
 import { reconcile, type ReconciledItem, type Verdict } from "./reconcile";
 import { getRoster } from "@/lib/db/queries";
+import { resolveName } from "./resolve";
 import type { ExtractedItem } from "./schema";
 
 const UUID_RE =
@@ -52,6 +53,8 @@ export async function commit(
   opts: CommitOptions = {},
 ): Promise<CommittedResult[]> {
   const out: CommittedResult[] = [];
+  // Roster để hậu kiểm entity resolution (trùng tên / tên lạ) bằng luật.
+  const roster = await getRoster();
 
   for (const ci of items) {
     const it = ci.item;
@@ -72,18 +75,19 @@ export async function commit(
       })
       .returning({ id: knowledgeItem.id });
 
-    // People
+    // People — hậu kiểm bằng resolveName (không phó mặc LLM đoán).
     if (it.people.length > 0) {
       await db.insert(itemPeople).values(
         it.people.map((p) => {
-          const validId =
-            p.resolved && p.user_id && UUID_RE.test(p.user_id) ? p.user_id : null;
+          const r = resolveName(p.raw_name, roster);
           return {
             itemId: row.id,
-            userId: validId,
+            userId: r.userId,
             rawName: p.raw_name,
             relation: p.relation,
-            resolved: !!validId,
+            resolved: r.resolved,
+            ambiguous: r.ambiguous,
+            candidateIds: r.candidateIds,
           };
         }),
       );

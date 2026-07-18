@@ -61,10 +61,17 @@ Nếu không loại nào hợp, tự đặt type snake_case mô tả ngắn.
    - decision: {reason, alternatives}.
    - risk: {impact, likelihood}. status: {progress, eta}.
    Chỉ điền field NẾU có căn cứ trong text; thiếu thì bỏ field đó (không bịa).
-4. "people": người liên quan. Với mỗi người:
-   - KHỚP danh bạ (tên hoặc biệt danh) → user_id = id đó, resolved = true.
-   - KHÔNG chắc / không khớp → user_id = null, resolved = false.
-   - LUÔN giữ raw_name = tên gốc trong text. KHÔNG đoán bừa danh tính.
+4. "people": LIỆT KÊ MỌI người được giao việc / nêu ra / nhắc tên trong text —
+   KỂ CẢ người KHÔNG có trong danh bạ (ví dụ "anh Tuấn", "bạn Lan"). Người
+   ngoài danh bạ vẫn phải tạo entry với user_id=null, resolved=false (đừng bỏ sót).
+   Với mỗi người:
+   - Khớp DUY NHẤT 1 người trong danh bạ (tên hoặc biệt danh) → user_id = id đó,
+     resolved = true.
+   - Nếu CÓ TỪ 2 NGƯỜI TRỞI LÊN cùng khớp (ví dụ hai người cùng tên/biệt danh)
+     → ĐừNG ĐOÁN: user_id = null, resolved = false. Chỉ con người mới được chọn.
+   - Không khớp ai trong danh bạ → user_id = null, resolved = false.
+   - LUÔN giữ raw_name = tên gốc trong text. TUYỆT ĐỐI KHÔNG đoán bừa danh tính:
+     thà để trống (resolved=false) còn hơn gán sai người.
    - relation: owner (người chịu trách nhiệm) | raised_by (người nêu ra) | mentioned.
 5. "source_span": TRÍCH NGUYÊN VĂN đoạn text gốc tương ứng (để truy nguồn).
 6. Nếu không có tri thức nào đáng bóc, trả về {"items": []} — Đừng cố tạo item cho đủ số.

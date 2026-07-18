@@ -63,6 +63,7 @@ async function main() {
       authoredBy: author,
       createdAt: daysAgo(b.day),
       sourceLink: `${b.platform} — ${b.context}`,
+      roster: rosterEntries, // hậu kiểm resolve bằng luật
     });
     console.log(saved.map((s) => `${s.type}:${s.title}`).join(" | ") || "(trống)");
     await sleep(SLEEP_MS);
@@ -98,23 +99,30 @@ async function seedRoster(): Promise<Map<string, string>> {
   const rows = await db
     .insert(users)
     .values([
+      // Credential demo: username = tên không dấu, password = "123456" (plaintext).
       {
         name: "Hạnh Mai",
         role: "Head of Program",
         aliases: ["Hạnh", "chị Hạnh", "Hanh"],
         teamId: program.id,
+        username: "hanh",
+        password: "123456",
       },
       {
         name: "Sơn Vũ",
         role: "Tech Lead",
         aliases: ["Sơn", "anh Sơn", "Son"],
         teamId: tech.id,
+        username: "son",
+        password: "123456",
       },
       {
         name: "Giang Nguyễn",
         role: "People & Finance",
         aliases: ["Giang", "chị Giang"],
         teamId: ops.id,
+        username: "giang",
+        password: "123456",
       },
       // Tình nguyện viên phụ trách địa điểm + vendor — RỜI sau tháng 2.
       // Giữ active=false để demo "đã rời tổ chức" nhưng KHÔNG xóa.
@@ -124,6 +132,18 @@ async function seedRoster(): Promise<Map<string, string>> {
         aliases: ["Minh", "bạn Minh", "Minh TNV"],
         teamId: ops.id,
         active: false,
+        username: "minh",
+        password: "123456",
+      },
+      // Minh thứ HAI — cùng biệt danh "Minh" → tạo ca TRÙNG TÊN để demo Phase 8.
+      // Active, team Tech. Khi chat viết "Minh" → mơ hồ giữa 2 người.
+      {
+        name: "Minh Trần",
+        role: "Developer",
+        aliases: ["Minh"],
+        teamId: tech.id,
+        username: "minhtran",
+        password: "123456",
       },
     ])
     .returning({ id: users.id, name: users.name });
@@ -178,8 +198,8 @@ Sơn: nghe hay đó`,
       platform: "Slack",
       context: "#aiv-workshop-2026",
       text: `Hạnh: tạo kênh riêng cho workshop cho gọn nhé
-Hạnh: Phân công nhé mọi người: Minh lo địa điểm + vendor hậu cần, Sơn lo nội dung kỹ thuật và diễn giả, Giang lo ngân sách và gây quỹ. Mình điều phối chung.
-Minh: okie chị, em nhận địa điểm nhé
+Hạnh: Phân công nhé mọi người: Minh Phạm lo địa điểm + vendor hậu cần, Sơn lo nội dung kỹ thuật và diễn giả, Giang lo ngân sách và gây quỹ. Mình điều phối chung.
+Minh Phạm: okie chị, em nhận địa điểm nhé
 Giang: ok
 Sơn: 👌`,
     },
@@ -207,20 +227,20 @@ Giang`,
       author: "Minh Phạm",
       platform: "Slack",
       context: "#aiv-workshop-2026",
-      text: `Minh: em đi xem địa điểm cả tuần mệt xỉu 😅
-Minh: nhưng ok rồi — em đã khảo sát 3 chỗ. Chốt chọn hội trường ĐH Bách Khoa vì sức chứa 250 chỗ và miễn phí cho tổ chức phi lợi nhuận.
+      text: `Minh Phạm: em đi xem địa điểm cả tuần mệt xỉu 😅
+Minh Phạm: nhưng ok rồi — em đã khảo sát 3 chỗ. Chốt chọn hội trường ĐH Bách Khoa vì sức chứa 250 chỗ và miễn phí cho tổ chức phi lợi nhuận.
 Hạnh: tuyệt vời em 👏
 Sơn: phòng đó có máy chiếu xịn không em?
-Minh: có anh, full thiết bị luôn`,
+Minh Phạm: có anh, full thiết bị luôn`,
     },
     {
       day: 78,
       author: "Minh Phạm",
       platform: "Zalo",
       context: "nhóm AIV Core",
-      text: `Minh: vụ ăn uống em chốt vendor catering An Phú nhé cả nhà, báo giá tốt và từng làm cho sự kiện của AIV năm ngoái nên yên tâm.
+      text: `Minh Phạm: vụ ăn uống em chốt vendor catering An Phú nhé cả nhà, báo giá tốt và từng làm cho sự kiện của AIV năm ngoái nên yên tâm.
 Giang: giá khoảng bao nhiêu/người vậy em?
-Minh: ~120k/người cho cả tea break + trưa
+Minh Phạm: ~120k/người cho cả tea break + trưa
 Giang: ok hợp lý`,
     },
   ];
@@ -255,7 +275,7 @@ Minh: để em nghĩ cách`,
       author: "Minh Phạm",
       platform: "Slack",
       context: "#aiv-workshop-2026",
-      text: `Minh: vụ GPU của anh Sơn — em đang liên hệ xin tài trợ cloud credit từ một đối tác, để học viên dùng Colab thay vì máy lab. Chưa có xác nhận nhé, em sẽ update.
+      text: `Minh Phạm: vụ GPU của anh Sơn — em đang liên hệ xin tài trợ cloud credit từ một đối tác, để học viên dùng Colab thay vì máy lab. Chưa có xác nhận nhé, em sẽ update.
 Sơn: cám ơn em nhiều
 Minh: 👍`,
     },
@@ -274,8 +294,8 @@ Sơn: 🙌`,
       author: "Minh Phạm",
       platform: "Slack",
       context: "#aiv-general",
-      text: `Minh: cả nhà ơi em có thông báo buồn 🥲
-Minh: em sắp hết kỳ tình nguyện và sẽ rời AIV cuối tháng này. Mọi liên hệ địa điểm và vendor em đã ghép nối, cần bàn giao lại cho người khác.
+      text: `Minh Phạm: cả nhà ơi em có thông báo buồn 🥲
+Minh Phạm: em sắp hết kỳ tình nguyện và sẽ rời AIV cuối tháng này. Mọi liên hệ địa điểm và vendor em đã ghép nối, cần bàn giao lại cho người khác.
 Hạnh: buồn quá 😢 cám ơn em nhiều nhé
 Giang: em làm tốt lắm, giữ liên lạc nha`,
     },
@@ -290,7 +310,7 @@ function month3(): Beat[] {
       author: "Hạnh Mai",
       platform: "Slack",
       context: "#aiv-workshop-2026",
-      text: `Hạnh: cả nhà ơi em Minh rời rồi mà mình đang bị hổng thông tin 😓
+      text: `Hạnh: cả nhà ơi em Minh Phạm rời rồi mà mình đang bị hổng thông tin 😓
 Hạnh: mình không rõ đã chốt vendor catering nào và liên hệ địa điểm tên gì. Ai nắm không?
 Sơn: em cũng không rõ vụ catering
 Giang: để tìm lại trong chat xem…`,
@@ -300,7 +320,7 @@ Giang: để tìm lại trong chat xem…`,
       author: "Sơn Vũ",
       platform: "Slack",
       context: "#aiv-workshop-2026",
-      text: `Sơn: blocker GPU vẫn chưa giải quyết nhé mọi người — Minh liên hệ cloud credit nhưng chưa ai biết kết quả, giờ Minh đi rồi. Cần gấp người tiếp quản vụ này kẻo trễ.
+      text: `Sơn: blocker GPU vẫn chưa giải quyết nhé mọi người — Minh Phạm liên hệ cloud credit nhưng chưa ai biết kết quả, giờ Minh Phạm đi rồi. Cần gấp người tiếp quản vụ này kẻo trễ.
 Hạnh: để mình lo
 cc @Giang`,
     },
@@ -340,6 +360,25 @@ Hạnh: ừ đúng, để tính sau`,
       text: `Hạnh: còn một việc đang kẹt chưa ai lo ⚠️ — track AI ethics vẫn chưa chốt được diễn giả, còn 1 slot trống mà sự kiện thì sắp tới. Cái này đang block việc chốt agenda cuối cùng, cần người nhận gấp.
 Sơn: em bận track RAG rồi, không ôm thêm nổi
 Giang: để mình hỏi thử mối bên ngoài xem`,
+    },
+    {
+      // Ca TRÙNG TÊN: "Minh" → có 2 người (Minh Phạm đã rời + Minh Trần Tech).
+      // Extract phải để resolved=false → rơi vào hàng đợi Phase 8.
+      day: 8,
+      author: "Giang Nguyễn",
+      platform: "Slack",
+      context: "#aiv-workshop-2026",
+      text: `Giang: vụ in tài liệu để Minh lo nhé, Minh nhận phần này đi
+Hạnh: ok giao Minh in 200 bộ tài liệu trước ngày sự kiện`,
+    },
+    {
+      // Ca TÊN NGOÀI DANH BẠ: "anh Tuấn" không có trong hệ thống → resolved=false.
+      day: 7,
+      author: "Hạnh Mai",
+      platform: "Zalo",
+      context: "nhóm AIV Core",
+      text: `Hạnh: phần âm thanh hội trường nhờ anh Tuấn bên AV lo giúp nhé, anh Tuấn sẽ setup loa mic sáng hôm đó
+Giang: ok để mình gửi anh Tuấn thông tin lịch`,
     },
     {
       day: 5,

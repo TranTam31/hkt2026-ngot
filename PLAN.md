@@ -251,13 +251,61 @@ thẳng cú "người đã rời". build + tsc pass.
 
 ## Phase 8 — Human-in-the-loop resolve người (🟡)
 
-**Triển khai:**
+### 8a — HẬU KIỂM entity resolution bằng LUẬT ✅ (đã xong)
 
-- [ ] Trang/section liệt kê `item_people` có `resolved=false`.
-- [ ] Với mỗi ca mơ hồ: dropdown chọn user → cập nhật `user_id`, `resolved=true`.
+> **Vấn đề phát hiện:** chỉ dựa LLM tuân prompt KHÔNG đủ — gặp trùng tên
+> ("Minh") LLM đoán bừa resolved=true; gặp tên lạ ("anh Tuấn") LLM nuốt luôn.
+
+- [x] `src/lib/extraction/resolve.ts` — `resolveName(raw, roster)`: chuẩn hóa
+      (bỏ tiền tố xưng hô anh/chị/em… + bỏ dấu), loại đại từ ("mình"≠"Minh",
+      so khớp GIỮ DẤU), đếm ứng viên: 0→false, 1→gán đúng (kể cả LLM sai),
+      ≥2→false+ambiguous+candidateIds.
+- [x] Schema `item_people` +`ambiguous` +`candidate_ids` (jsonb).
+      `scripts/add-resolve-cols.ts`.
+- [x] `persist.ts` + `pipeline.commit()` dùng `resolveName` (có roster) ghi đè LLM.
+- [x] Prompt siết: LIỆT KÊ MỌI người (kể cả ngoài danh bạ); ≥2 khớp → đừng đoán.
+- [x] Seed: +user **Minh Trần** (Tech, alias "Minh") → tạo trùng tên; beat day-8
+      "Minh" (mơ hồ), day-7 "anh Tuấn" (tên lạ). Beat cũ dùng "Minh Phạm" để
+      resolve đúng (giữ cú "người đã rời" ở radar).
+
+**✅ Verify:** 48 people, unresolved=4 — 3 ca "Minh" ambiguous + 1 "anh Tuấn" tên
+lạ; Minh Phạm resolve đúng 8 item; radar vẫn hiện "người đã rời (Minh Phạm)".
+
+### 8b — Màn resolve (hàng đợi) + học alias (⏳ chưa làm)
+
+- [ ] Trang/section liệt kê `item_people` có `resolved=false` (chia: trùng tên
+      có gợi ý từ candidate_ids / tên lạ chọn tự do).
+- [ ] Với mỗi ca: dropdown chọn user → cập nhật `user_id`, `resolved=true`,
+      `ambiguous=false`.
 - [ ] Khi xác nhận: **lưu alias mới** vào `users.aliases` → lần sau tự nhận.
 
 **✅ Checkpoint nội bộ:** resolve 1 ca → DB cập nhật đúng + alias được lưu.
+
+## Phase 7.5 — Auth tối giản + multi-user (🟡) ✅
+
+> **Yêu cầu user:** đăng ký/đăng nhập đơn giản (KHÔNG hash pass), phân tách user
+> ở UI, capture tự gán tác giả = người đăng nhập (bỏ dropdown thủ công).
+> **KHÔNG phân quyền** (không admin/member) — chỉ danh tính.
+
+**Đã triển khai:**
+
+- [x] Schema: +`username` (unique) +`password` (plaintext) vào `users`.
+      `scripts/add-auth-cols.ts` (ALTER không truncate) + `scripts/backfill-auth.ts`
+      (gán cred cho user seed: hanh/son/giang/minh, pass `123456`).
+- [x] `src/lib/auth/session.ts`: cookie `uid` httpOnly, `getCurrentUser()` (kèm team).
+- [x] `src/lib/auth/actions.ts`: server actions `register/login/logout` +`listTeamsForSignup`.
+- [x] `/login`, `/register` (+`register-form.tsx`) dùng `useActionState`.
+- [x] `src/middleware.ts`: chưa login → redirect `/login`; đã login vào login/register
+      → `/dashboard`. Bỏ qua static + `/api`.
+- [x] `Nav` nhận `user`, ẩn khi chưa login, hiện tên+team+nút đăng xuất. Layout async.
+- [x] Capture tách server `page.tsx` (lấy user) + client `capture-form.tsx`; bỏ dropdown,
+      hiện "Đóng góp với tư cách: <tên>". Commit route lấy author từ session + teamId.
+
+**✅ Verify (curl, server :3100):** chưa login `/`→307 `/login`; có cookie →
+`/dashboard` 200, `/capture` 200, `/login`→307 `/dashboard`. build + tsc pass.
+
+> ⚠️ `/api/users` + `listUsers()` giờ không còn dùng (capture bỏ fetch users) —
+> giữ lại vô hại. `/` cũng bị chặn (đúng "chặn toàn bộ").
 
 ## Phase 9 — Đánh bóng UI + chuẩn bị pitch (🟡)
 

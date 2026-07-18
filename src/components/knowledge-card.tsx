@@ -3,16 +3,35 @@ import { Badge } from "@/components/ui/badge";
 import { typeColor, fmtDate } from "@/lib/types";
 import type { ItemRow } from "@/lib/db/queries";
 
-export function KnowledgeCard({ item }: { item: ItemRow }) {
+export function KnowledgeCard({
+  item,
+  roleBadge,
+}: {
+  item: ItemRow;
+  roleBadge?: React.ReactNode;
+}) {
   const attrKeys = Object.keys(item.attributes);
   return (
-    <Card>
-      <CardHeader className="pb-2">
+    <Card className="gap-3">
+      <CardHeader className="pb-0">
         <div className="flex flex-wrap items-center gap-2">
           <Badge className={typeColor(item.type)}>{item.type}</Badge>
           <CardTitle className="text-base">{item.title}</CardTitle>
+          {roleBadge && (
+            <span className="group relative ml-auto inline-flex">
+              <Badge
+                variant="outline"
+                className="cursor-help text-xs text-muted-foreground"
+              >
+                {roleBadge}
+              </Badge>
+              <span className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+                Vai trò
+              </span>
+            </span>
+          )}
           {item.teamName && (
-            <Badge variant="outline" className="ml-auto text-xs">
+            <Badge variant="outline" className="text-xs">
               {item.teamName}
             </Badge>
           )}

@@ -18,7 +18,10 @@
     "seed:reset": "tsx scripts/seed-reset.ts",
     "seed:verify": "tsx scripts/seed-verify.ts",
     "demo:check": "tsx scripts/demo-check.ts",
-    "radar:check": "tsx scripts/radar-check.ts"
+    "radar:check": "tsx scripts/radar-check.ts",
+    "auth:cols": "tsx scripts/add-auth-cols.ts",
+    "auth:backfill": "tsx scripts/backfill-auth.ts",
+    "resolve:cols": "tsx scripts/add-resolve-cols.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

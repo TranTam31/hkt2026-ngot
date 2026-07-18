@@ -29,6 +29,10 @@ export const users = pgTable("users", {
   teamId: uuid("team_id").references(() => teams.id),
   active: boolean("active").notNull().default(true),
   aliases: jsonb("aliases").$type<string[]>().notNull().default([]),
+  // Auth tối giản (demo): username duy nhất + password PLAINTEXT (KHÔNG hash).
+  // ⚠️ Chỉ dùng cho hackathon/demo, tuyệt đối không dùng thật.
+  username: text("username").unique(),
+  password: text("password"),
 });
 
 // ─────────────────────────────────────────────────────────────
@@ -85,6 +89,10 @@ export const itemPeople = pgTable(
     rawName: text("raw_name").notNull(),
     relation: text("relation").notNull(), // 'owner'|'mentioned'|'raised_by'
     resolved: boolean("resolved").notNull().default(false),
+    // Trùng tên: có ≥2 ứng viên khớp → cần người chọn (Phase 8).
+    ambiguous: boolean("ambiguous").notNull().default(false),
+    // Các user_id ứng viên (khi ambiguous) → gợi ý cho màn resolve.
+    candidateIds: jsonb("candidate_ids").$type<string[]>().notNull().default([]),
   },
   (t) => [
     index("ip_item_idx").on(t.itemId),

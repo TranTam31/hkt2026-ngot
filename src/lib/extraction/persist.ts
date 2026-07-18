@@ -2,6 +2,8 @@ import { db } from "@/lib/db";
 import { knowledgeItem, itemPeople } from "@/lib/db/schema";
 import { embed } from "@/lib/gemini/embed";
 import type { ExtractedItem } from "./schema";
+import type { RosterEntry } from "./prompt";
+import { resolveName } from "./resolve";
 
 export type PersistOptions = {
   authoredBy?: string | null;
@@ -10,6 +12,9 @@ export type PersistOptions = {
   sourceLink?: string | null;
   // Cho phép seed đặt thời điểm tạo (mô phỏng timeline). Bỏ trống = now().
   createdAt?: Date | null;
+  // Roster để HẬU KIỂM entity resolution bằng luật (không phó mặc LLM).
+  // Có roster → dùng resolveName() ghi đè kết quả LLM.
+  roster?: RosterEntry[];
 };
 
 const UUID_RE =
@@ -60,7 +65,21 @@ export async function persistItems(
     if (it.people.length > 0) {
       await db.insert(itemPeople).values(
         it.people.map((p) => {
-          // Chỉ chấp nhận user_id là UUID hợp lệ; nếu không → coi như chưa resolve.
+          // HẬU KIỂM bằng luật nếu có roster (chắc chắn hơn LLM).
+          if (opts.roster && opts.roster.length > 0) {
+            const r = resolveName(p.raw_name, opts.roster);
+            if (!r.resolved) unresolved++;
+            return {
+              itemId: row.id,
+              userId: r.userId,
+              rawName: p.raw_name,
+              relation: p.relation,
+              resolved: r.resolved,
+              ambiguous: r.ambiguous,
+              candidateIds: r.candidateIds,
+            };
+          }
+          // Không có roster: fallback theo LLM + guard UUID.
           const validId =
             p.resolved && p.user_id && UUID_RE.test(p.user_id)
               ? p.user_id
@@ -72,6 +91,8 @@ export async function persistItems(
             rawName: p.raw_name,
             relation: p.relation,
             resolved: !!validId,
+            ambiguous: false,
+            candidateIds: [] as string[],
           };
         }),
       );

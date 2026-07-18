@@ -163,6 +163,47 @@ export async function getBlockerSignals(): Promise<BlockerWithSignals[]> {
   return items.map((i) => ({ ...i, people: byItem.get(i.id) ?? [] }));
 }
 
+/** Item liên quan tới 1 user, kèm vai trò của họ trong item đó. */
+export type MyItemRow = ItemRow & {
+  myRelations: string[]; // 'owner' | 'mentioned' | 'raised_by'
+};
+
+/**
+ * Lấy các item mà user là owner HOẶC được mentioned/raised_by (qua item_people).
+ * Gộp theo item (1 user có thể có nhiều vai). Mới nhất trước.
+ */
+export async function getItemsForUser(
+  userId: string,
+  limit = 100,
+): Promise<MyItemRow[]> {
+  const rows = await db
+    .select({
+      ...itemSelect,
+      relation: itemPeople.relation,
+    })
+    .from(itemPeople)
+    .innerJoin(knowledgeItem, eq(itemPeople.itemId, knowledgeItem.id))
+    .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
+    .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
+    .where(eq(itemPeople.userId, userId))
+    .orderBy(desc(knowledgeItem.createdAt))
+    .limit(limit);
+
+  // Gộp nhiều dòng cùng item → 1 item + mảng vai trò.
+  const byId = new Map<string, MyItemRow>();
+  for (const r of rows) {
+    const rel = r.relation as string;
+    const existing = byId.get(r.id as string);
+    if (existing) {
+      if (!existing.myRelations.includes(rel)) existing.myRelations.push(rel);
+      continue;
+    }
+    const [norm] = normalizeRows([r]);
+    byId.set(norm.id, { ...norm, myRelations: [rel] });
+  }
+  return [...byId.values()];
+}
+
 /** Danh sách user cho dropdown chọn author (gồm cả người đã rời tổ chức). */
 export async function listUsers() {
   return db

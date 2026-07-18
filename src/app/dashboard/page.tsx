@@ -1,15 +1,20 @@
 import {
   getItemsByType,
   countByType,
+  getItemsForUser,
 } from "@/lib/db/queries";
 import { scoreBlockers } from "@/lib/surface/blocker-radar";
 import { getChangesSince } from "@/lib/surface/catch-up";
 import { BlockerRadar } from "@/components/blocker-radar";
 import { CatchUpPanel } from "@/components/catch-up";
 import { KnowledgeCard } from "@/components/knowledge-card";
+import { MyView } from "@/components/my-view";
+import { DashboardTabs } from "@/components/dashboard-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { typeColor } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
+import { getCurrentUser } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
@@ -33,11 +38,33 @@ function Stat({ label, value, type }: { label: string; value: number; type?: str
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ since?: string }>;
+  searchParams: Promise<{ since?: string; view?: string }>;
 }) {
-  const { since } = await searchParams;
+  const me = await getCurrentUser();
+  if (!me) redirect("/login");
+
+  const { since, view: viewParam } = await searchParams;
+  const view: "mine" | "org" = viewParam === "org" ? "org" : "mine";
   const sinceDays = [7, 30, 90].includes(Number(since)) ? Number(since) : 7;
 
+  // Tab "Của tôi": chỉ cần item của user.
+  if (view === "mine") {
+    const myItems = await getItemsForUser(me.id);
+    return (
+      <main className="mx-auto max-w-5xl px-6 py-12">
+        <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+        <p className="text-muted-foreground mt-1">
+          Xin chào <b>{me.name}</b> — đây là việc và tri thức liên quan tới bạn.
+        </p>
+        <DashboardTabs view={view} />
+        <div className="mt-8">
+          <MyView items={myItems} name={me.name} />
+        </div>
+      </main>
+    );
+  }
+
+  // Tab "Toàn tổ chức": bức tranh chung.
   const [decisions, radar, catchUp, counts] = await Promise.all([
     getItemsByType("decision", 10),
     scoreBlockers(),
@@ -53,6 +80,7 @@ export default async function DashboardPage({
       <p className="text-muted-foreground mt-1">
         Bộ nhớ tổ chức — tổng hợp từ tri thức có cấu trúc.
       </p>
+      <DashboardTabs view={view} />
 
       {total === 0 ? (
         <div className="mt-8 rounded-md border border-dashed px-6 py-12 text-center text-muted-foreground">
