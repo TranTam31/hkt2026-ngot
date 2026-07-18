@@ -37,6 +37,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# demo script & check (internal, not part of source)
+/DEMO-SCRIPT.md
+/scripts/demo-check.ts
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

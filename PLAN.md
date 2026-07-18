@@ -202,6 +202,12 @@
 - [x] Thêm script: `seed:reset` (xóa sạch, `scripts/seed-reset.ts`),
       `seed:verify` (`scripts/seed-verify.ts`). File **`SEED-INSTRUCTION.md`** (hướng
       dẫn nạp/kiểm tra/xóa/xử lý sự cố).
+- [x] **`DEMO-SCRIPT.md`** — chiến lược demo 7-10 phút (arc: nỗi đau → lọc nhiễu →
+      supersedes → người đã rời → không bịa → chốt), lời nói từng phút, DATA A/B
+      paste sẵn, chống sự cố 429 (phương án ảnh chụp dự phòng), checklist.
+- [x] `scripts/demo-check.ts` + npm `demo:check` — verify DATA A/B (analyze-only).
+      **Phát hiện & sửa:** DATA B ban đầu “đổi vendor” → bị `duplicate` (seed đã có);
+      đổi sang “đổi địa điểm” → ra `supersedes` đúng. DATA A ra `relates_to` (điểm cộng).
 
 **✅ Checkpoint nội bộ:**
 
