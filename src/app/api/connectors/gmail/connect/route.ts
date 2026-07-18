@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { buildAuthUrl } from "@/lib/connectors/gmail-oauth";
+import { appBaseUrl } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
@@ -8,7 +9,7 @@ export const runtime = "nodejs";
 export async function GET() {
   const me = await getCurrentUser();
   if (!me) {
-    return NextResponse.redirect(new URL("/login", process.env.APP_BASE_URL));
+    return NextResponse.redirect(new URL("/login", appBaseUrl()));
   }
   try {
     // state = userId để callback biết gắn token cho ai.

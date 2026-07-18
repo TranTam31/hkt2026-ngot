@@ -3,12 +3,13 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { syncState, users } from "@/lib/db/schema";
 import { exchangeCode } from "@/lib/connectors/gmail-oauth";
+import { appBaseUrl } from "@/lib/utils";
 
 export const runtime = "nodejs";
 
 /** Google gọi lại sau khi user cấp quyền → đổi code lấy token, lưu lại. */
 export async function GET(req: Request) {
-  const base = process.env.APP_BASE_URL ?? "http://localhost:3000";
+  const base = appBaseUrl();
   const url = new URL(req.url);
   const code = url.searchParams.get("code");
   const userId = url.searchParams.get("state"); // = userId đã set khi connect

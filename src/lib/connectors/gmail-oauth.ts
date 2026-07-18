@@ -3,6 +3,7 @@
  * Tách riêng khỏi logic đọc mail (gmail.ts) để dễ đọc + test.
  */
 import { google } from "googleapis";
+import { appBaseUrl } from "@/lib/utils";
 
 // Lấy type OAuth2 client từ chính googleapis (tránh xung đột 2 bản
 // google-auth-library lồng nhau).
@@ -13,12 +14,8 @@ const SCOPES = [
   "https://www.googleapis.com/auth/userinfo.email",
 ];
 
-function baseUrl(): string {
-  return process.env.APP_BASE_URL ?? "http://localhost:3000";
-}
-
 export function redirectUri(): string {
-  return `${baseUrl()}/api/connectors/gmail/callback`;
+  return `${appBaseUrl()}/api/connectors/gmail/callback`;
 }
 
 /** Dựng OAuth2 client từ env. Ném lỗi rõ ràng nếu thiếu cấu hình. */
