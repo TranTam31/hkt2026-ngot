@@ -1,4 +1,4 @@
-import { ai, CHAT_MODEL } from "@/lib/gemini/client";
+import { CHAT_MODEL, generateWithRetry } from "@/lib/gemini/client";
 import {
   buildExtractionPrompt,
   buildRoster,
@@ -20,7 +20,7 @@ export async function extract(
   roster: RosterEntry[] = [],
 ): Promise<ExtractedItem[]> {
   const prompt = buildExtractionPrompt(rawText, buildRoster(roster));
-  const result = await ai.models.generateContent({
+  const result = await generateWithRetry({
     model: CHAT_MODEL,
     contents: prompt,
     config: {

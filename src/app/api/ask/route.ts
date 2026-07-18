@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { answer } from "@/lib/rag/answer";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 export async function POST(req: Request) {
   try {
@@ -19,7 +19,11 @@ export async function POST(req: Request) {
     const msg = e instanceof Error ? e.message : "Lỗi không xác định";
     const isRate = /429|quota|rate/i.test(msg);
     return NextResponse.json(
-      { error: isRate ? "Gemini rate limit (429). Thử lại sau ít giây." : msg },
+      {
+        error: isRate
+          ? "Hệ thống đang bận (Gemini rate limit). Đã tự thử lại nhưng chưa được — vui lòng đợi ~30 giây rồi bấm lại."
+          : msg,
+      },
       { status: isRate ? 429 : 500 },
     );
   }

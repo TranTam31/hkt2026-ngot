@@ -135,6 +135,20 @@ item_links(from_id, to_id, relation)  -- relation: 'blocks'|'caused_by'|'depends
 
 ## 5. Extraction Engine (Tầng 2 — trái tim)
 
+> **CẬP NHẬT (context-aware capture):** luồng capture giờ là **2 bước có duyệt** (human-in-the-loop),
+> KHÔNG lưu thẳng. Sau khi `extract()`, mỗi candidate được **đối chiếu với kho tri
+> thức đã có** (`reconcile()`): embed candidate → vector search item cũ liên quan →
+> LLM phân loại quan hệ: `new` | `duplicate` | `supersedes` (mâu thuẫn/thay thế) |
+> `relates_to`. Kết quả hiện lên UI (`/capture`) kèm cảnh báo + item cũ liên quan;
+> người dùng chọn item nào lưu rồi mới `commit()`.
+>
+> **Nguyên tắc sự thật:** DB là "nguồn sự thật đã GHI NHẬN", KHÔNG phải trọng tài
+> đúng/sai. Data mới mâu thuẫn với quá khứ **VẪN được tạo** (vì phản ánh thực tế
+> hiện tại), được gắn `item_link` quan hệ `supersedes` tới item cũ, và item cũ bị
+> đánh dấu `attributes.superseded=true` (KHÔNG xóa — giữ lịch sử "vì sao đổi").
+> Duplicate → không tạo bản sao. File: `extraction/reconcile.ts`, `extraction/pipeline.ts`
+> (`analyze` = extract+reconcile không ghi DB; `commit` = ghi + tạo link + đánh dấu).
+
 Lõi thực sự của sản phẩm. Luồng:
 
 ```
@@ -268,17 +282,23 @@ chuyện** + 3-4 user mẫu (1 người `active=false`) để demo trả lời t
 |---|---|---|
 | Frontend | **Next.js + Tailwind + shadcn/ui** | UI đẹp nhanh, 1 repo full-stack |
 | Backend/API | **Next.js API routes** | Đỡ tách service |
-| LLM (extraction + RAG) | **`gemini-2.5-flash`** | Structured output native, free tier rộng, đủ thông minh cho bóc tách. Dùng CÙNG model cho cả 2 việc để đỡ quản config. KHÔNG dùng Flash-Lite cho extraction. |
+| LLM (extraction + RAG + reconcile) | **`gemini-3.1-flash-lite`** | Đã ĐỔI từ `gemini-2.5-flash` → `gemini-3.1-flash-lite` vì free tier `2.5-flash` có RPD (requests/day) rất thấp (~20/ngày, reset nửa đêm Pacific, tính theo project) → dễ cạn khi demo/test. `3.1-flash-lite` có RPD cao hơn nhiều, chất lượng vẫn đủ tốt cho extraction/RAG/reconcile (đã verify bằng `extract:check` + `reconcile:check`). CÙNG model cho mọi việc LLM. Config: `CHAT_MODEL` trong `gemini/client.ts`. |
 | Embeddings | **`gemini-embedding-001`** | Free, cùng hệ sinh thái Gemini |
 | DB + Vector | **Supabase Postgres + pgvector** | JSONB thật + vector native trong 1 DB. Bật extension `vector`. KHÔNG dùng SQLite (không có JSONB thật). |
 | ORM/Client | Drizzle hoặc Prisma (+ pgvector) hoặc Supabase SDK | Tuỳ team; nối qua connection string |
 | Deploy | Vercel + Supabase cloud | Deploy nhanh, có link demo, không cần cài local |
 
 **⚠️ Hai lưu ý phòng hỏ lúc demo (đừng bỏ qua):**
-1. **Seed data TỪ TRƯỚC, chạy chậm.** Gemini free tier giới hạn RPM/RPD.
+1. **Seed data TỪ TRƯỚC, chạy chậm.** Gemini free tier giới hạn RPM/RPD
+   (RPD reset nửa đêm Pacific, TÍNH THEO PROJECT chứ không theo key).
    Gọi extraction cho 20-30 đoạn text trong một loop nhanh → dễ dính
    `429 RESOURCE_EXHAUSTED`. Chạy seed có `sleep` giữa các call, lưu sẵn vào DB.
    Lúc demo KHÔNG gọi lại extraction cho data đã seed.
+   **Đã có `generateWithRetry()` trong `gemini/client.ts`**: tự retry khi 429,
+   đọc `retryDelay` Gemini gợi ý. Mọi call LLM (extract/reconcile/answer) dùng nó.
+   Lưu ý: reconcile đã gộp 1 call classify cho MỌI candidate (không phải N call)
+   → giảm mạnh số request. Embedding (`gemini-embedding-001`) có quota RIÊNG,
+   không tính vào RPD của chat model.
 2. **Wake Supabase project trước khi demo.** Free tier pause project sau ~1 tuần
    không hoạt động. Nếu demo trễ vài ngày, vào dashboard bấm cho nó "thức" trước.
 

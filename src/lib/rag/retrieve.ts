@@ -24,6 +24,14 @@ export async function retrieve(
   k = 6,
 ): Promise<RetrievedChunk[]> {
   const qvec = await embed(question);
+  return retrieveByEmbedding(qvec, k);
+}
+
+/** Như retrieve nhưng nhận sẵn embedding (tránh embed lại). */
+export async function retrieveByEmbedding(
+  qvec: number[],
+  k = 6,
+): Promise<RetrievedChunk[]> {
   // pgvector nhận literal dạng '[0.1,0.2,...]'.
   const vecLiteral = `[${qvec.join(",")}]`;
 

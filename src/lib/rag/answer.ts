@@ -1,4 +1,4 @@
-import { ai, CHAT_MODEL } from "@/lib/gemini/client";
+import { CHAT_MODEL, generateWithRetry } from "@/lib/gemini/client";
 import { retrieve, type RetrievedChunk } from "./retrieve";
 
 export type AnswerResult = {
@@ -68,7 +68,7 @@ CÂU HỎI: ${question}
 
 TRẢ LỜI:`;
 
-  const result = await ai.models.generateContent({
+  const result = await generateWithRetry({
     model: CHAT_MODEL,
     contents: prompt,
   });

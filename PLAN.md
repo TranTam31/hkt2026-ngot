@@ -322,6 +322,18 @@ Tất cả biến cần thiết, kèm bước nào dùng. Xem `.env.example` đ�
   render 200, hiện đúng decision (PostgreSQL) + blocker (cổng thanh toán).**
   Lưu ý vận hành: kill dev server phải tìm đúng PID giữ port (netstat) rồi
   taskkill //PID — KHÔNG taskkill //IM node.exe (giết hết node của user).
+- **Cải tiến nghiệp vụ (context-aware capture)** — theo yêu cầu user, nâng
+  /capture từ "extract mù + lưu thẳng" thành **2 bước có đối chiếu kho tri thức**:
+  (1) prompt extraction chặt hơn nhiều (tiêu chí "đáng lưu", định nghĩa từng type,
+  chống bịa). (2) `reconcile.ts`: embed candidate → vector search item cũ → LLM
+  phân loại new/duplicate/supersedes/relates_to + rationale. (3) `pipeline.ts`:
+  `analyze` (extract+reconcile, không ghi) và `commit` (ghi + tạo item_links +
+  đánh dấu superseded item cũ, KHÔNG xóa). API tách thành /api/capture/analyze +
+  /api/capture/commit (xóa route cũ). UI 2 bước: Phân tích → preview kèm cảnh báo
+  trùng/mâu thuẫn + item cũ liên quan → chọn → Xác nhận lưu. **Nguyên tắc: DB là
+  nguồn sự thật ĐÃ GHI NHẬN, không chặn mâu thuẫn — mâu thuẫn được tạo+gắn cờ+
+  liên kết để giữ lịch sử.** VERIFIED: reconcile-check — vendor A→B ra verdict
+  'supersedes', tạo link supersedes, item cũ superseded=true. tsc pass.
 
 ---
 
