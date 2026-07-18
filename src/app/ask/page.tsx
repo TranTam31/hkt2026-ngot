@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { isCanonicalKnowledge } from "@/lib/knowledge/metadata";
 
 type Source = {
   id: string;
@@ -12,6 +13,8 @@ type Source = {
   title: string;
   body: string;
   sourceText: string;
+  sourceLink: string | null;
+  attributes: Record<string, unknown>;
   createdAt: string;
   authorName: string | null;
   authorActive: boolean | null;
@@ -121,6 +124,16 @@ export default function AskPage() {
                       <div className="flex items-center gap-2">
                         <Badge variant="outline">[Nguồn {i + 1}]</Badge>
                         <Badge variant="secondary">{s.type}</Badge>
+                        {isCanonicalKnowledge(s.attributes) && (
+                          <Badge className="bg-emerald-100 text-emerald-800">
+                            ✓ Tri thức chuẩn
+                          </Badge>
+                        )}
+                        {typeof s.attributes?.truth_status === "string" && (
+                          <Badge variant="outline">
+                            {s.attributes.truth_status}
+                          </Badge>
+                        )}
                         <span className="font-medium">{s.title}</span>
                       </div>
                       <p className="border-l-2 pl-3 text-xs italic text-muted-foreground">
@@ -141,6 +154,23 @@ export default function AskPage() {
                           "Người đóng góp: không rõ"
                         )}
                       </div>
+                      {s.sourceLink && (
+                        <div className="break-all text-xs text-muted-foreground">
+                          Tài liệu gốc: {" "}
+                          {/^https?:\/\//i.test(s.sourceLink) ? (
+                            <a
+                              href={s.sourceLink}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline"
+                            >
+                              {s.sourceLink}
+                            </a>
+                          ) : (
+                            <code>{s.sourceLink}</code>
+                          )}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                 ))}

@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import type { GenerateContentParameters, GenerateContentResponse } from "@google/genai";
+export { CHAT_MODEL, EMBED_MODEL, EMBED_DIM } from "./config";
 
 const apiKey = process.env.GEMINI_API_KEY;
 
@@ -10,14 +11,6 @@ if (!apiKey) {
 }
 
 export const ai = new GoogleGenAI({ apiKey });
-
-// Model dùng cho extraction + RAG.
-// gemini-3.1-flash-lite: hạn ngạch free tier (RPD) cao hơn nhiều so với 2.5-flash → an toàn cho demo.
-export const CHAT_MODEL = "gemini-3.1-flash-lite";
-
-// Model embeddings — 768 chiều (khớp cột vector(768) trong schema).
-export const EMBED_MODEL = "gemini-embedding-001";
-export const EMBED_DIM = 768;
 
 // ── Retry khi dính 429 (RESOURCE_EXHAUSTED) ──
 const MAX_RETRIES = 2;

@@ -9,6 +9,7 @@ export async function POST(req: Request) {
     const body = await req.json();
     const items: CommitItem[] = body?.items ?? [];
     const authorId: string | null = body?.authorId ?? null;
+    const sourceLink: string | null = body?.sourceLink ?? null;
 
     if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
@@ -17,7 +18,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const saved = await commit(items, { authoredBy: authorId });
+    const saved = await commit(items, { authoredBy: authorId, sourceLink });
     return NextResponse.json({ saved });
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Lỗi không xác định";

@@ -1,5 +1,6 @@
 import { CHAT_MODEL, generateWithRetry } from "@/lib/gemini/client";
 import { retrieve, type RetrievedChunk } from "./retrieve";
+import { isCanonicalKnowledge } from "@/lib/knowledge/metadata";
 
 export type AnswerResult = {
   answer: string;
@@ -25,16 +26,36 @@ function buildContext(chunks: RetrievedChunk[]): string {
           ? `${c.authorName} (đã rời tổ chức)`
           : c.authorName
         : "không rõ";
-      const attrs = Object.keys(c.attributes).length
-        ? `\n  Chi tiết: ${JSON.stringify(c.attributes)}`
+      const contextAttributes = Object.fromEntries(
+        Object.entries(c.attributes).filter(
+          ([key]) => key !== "curation_approval_id" && key !== "verified_by",
+        ),
+      );
+      const attrs = Object.keys(contextAttributes).length
+        ? `\n  Chi tiết: ${JSON.stringify(contextAttributes)}`
         : "";
+      const truthStatus =
+        typeof c.attributes.truth_status === "string"
+          ? c.attributes.truth_status
+          : "không gắn nhãn";
+      const sourceLink = c.sourceLink ? `\n  Tài liệu gốc: ${c.sourceLink}` : "";
+      const canonical = isCanonicalKnowledge(c.attributes);
+      const authority = canonical
+        ? "TRI THỨC CHUẨN — chuyên gia đã xác nhận, đang có hiệu lực"
+        : "Nguồn ghi nhận thông thường";
+      const effectiveDate =
+        typeof c.attributes.effective_date === "string"
+          ? `\n  Hiệu lực từ: ${c.attributes.effective_date}`
+          : "";
       return `[Nguồn ${i + 1}] (id=${c.id})
   Loại: ${c.type}
+  Thẩm quyền: ${authority}
+  Độ xác thực: ${truthStatus}
   Tiêu đề: ${c.title}
   Nội dung: ${c.body || c.sourceText}${attrs}
   Người đóng góp: ${author}
   Ngày: ${fmtDate(c.createdAt)}
-  Trích gốc: "${c.sourceText}"`;
+  Trích gốc: "${c.sourceText}"${effectiveDate}${sourceLink}`;
     })
     .join("\n\n");
 }
@@ -59,7 +80,18 @@ QUY TẮC:
 2. Nếu trả lời được, viết ngắn gọn bằng tiếng Việt, và LUÔN trích dẫn nguồn
    dạng [Nguồn N] ngay sau ý dùng nguồn đó.
 3. Nếu người đóng góp đã rời tổ chức, nêu rõ điều đó (VD: "theo Alice, đã rời tổ chức").
-4. Không thêm thông tin ngoài nguồn.
+4. Nguồn có độ xác thực "synthetic" là KỊCH BẢN TEST, không phải sự thật công
+   khai về tổ chức. Khi dùng nguồn này, phải nói rõ "theo kịch bản demo".
+5. Nguồn "hybrid" là quy trình đề xuất. Không mô tả nó như chính sách đã được
+   AI for Vietnam chính thức phê duyệt.
+6. Nếu câu hỏi hỏi về sự thật công khai, ưu tiên nguồn "factual" và không dùng
+   nguồn synthetic để lấp chỗ trống.
+7. Với câu hỏi về chính sách, quy trình, định nghĩa hoặc hướng dẫn HIỆN HÀNH:
+   nếu nguồn mâu thuẫn, ưu tiên nguồn có nhãn "TRI THỨC CHUẨN". Nêu rõ đây là
+   nội dung chuyên gia đã xác nhận và vẫn phải trích dẫn nguồn đó.
+8. Với câu hỏi về lịch sử/sự kiện tại một thời điểm, dùng nguồn đúng thời điểm;
+   không dùng policy hiện hành để viết lại điều đã xảy ra trong quá khứ.
+9. Không thêm thông tin ngoài nguồn.
 
 CÁC NGUỒN:
 ${context}
