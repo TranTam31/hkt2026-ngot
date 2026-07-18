@@ -3,7 +3,7 @@ import { knowledgeItem, itemPeople } from "@/lib/db/schema";
 import { embed } from "@/lib/gemini/embed";
 import type { ExtractedItem } from "./schema";
 import type { RosterEntry } from "./prompt";
-import { resolveName } from "./resolve";
+import { matchName } from "./resolve";
 
 export type PersistOptions = {
   authoredBy?: string | null;
@@ -12,8 +12,8 @@ export type PersistOptions = {
   sourceLink?: string | null;
   // Cho phép seed đặt thời điểm tạo (mô phỏng timeline). Bỏ trống = now().
   createdAt?: Date | null;
-  // Roster để HẬU KIỂM entity resolution bằng luật (không phó mặc LLM).
-  // Có roster → dùng resolveName() ghi đè kết quả LLM.
+  // Roster để KHỚP TÊN bằng luật (không phó mặc LLM).
+  // Có roster → dùng matchName() ghi đè kết quả LLM.
   roster?: RosterEntry[];
 };
 
@@ -24,7 +24,6 @@ export type PersistedItem = {
   id: string;
   type: string;
   title: string;
-  unresolvedPeople: number;
 };
 
 /**
@@ -61,49 +60,31 @@ export async function persistItems(
       })
       .returning({ id: knowledgeItem.id });
 
-    let unresolved = 0;
     if (it.people.length > 0) {
       await db.insert(itemPeople).values(
         it.people.map((p) => {
-          // HẬU KIỂM bằng luật nếu có roster (chắc chắn hơn LLM).
+          // Khớp tên bằng luật nếu có roster (chắc chắn hơn LLM).
+          let userId: string | null;
           if (opts.roster && opts.roster.length > 0) {
-            const r = resolveName(p.raw_name, opts.roster);
-            if (!r.resolved) unresolved++;
-            return {
-              itemId: row.id,
-              userId: r.userId,
-              rawName: p.raw_name,
-              relation: p.relation,
-              resolved: r.resolved,
-              ambiguous: r.ambiguous,
-              candidateIds: r.candidateIds,
-            };
+            userId = matchName(p.raw_name, opts.roster);
+          } else {
+            // Không có roster: fallback theo LLM + guard UUID.
+            userId =
+              p.resolved && p.user_id && UUID_RE.test(p.user_id)
+                ? p.user_id
+                : null;
           }
-          // Không có roster: fallback theo LLM + guard UUID.
-          const validId =
-            p.resolved && p.user_id && UUID_RE.test(p.user_id)
-              ? p.user_id
-              : null;
-          if (!validId) unresolved++;
           return {
             itemId: row.id,
-            userId: validId,
+            userId,
             rawName: p.raw_name,
             relation: p.relation,
-            resolved: !!validId,
-            ambiguous: false,
-            candidateIds: [] as string[],
           };
         }),
       );
     }
 
-    out.push({
-      id: row.id,
-      type: it.type,
-      title: it.title,
-      unresolvedPeople: unresolved,
-    });
+    out.push({ id: row.id, type: it.type, title: it.title });
   }
 
   return out;

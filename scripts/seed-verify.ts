@@ -27,15 +27,15 @@ async function main() {
   console.log("Nguồn (platform — context):");
   for (const s of sources) console.log(`  ${s.src ?? "(none)"}: ${s.n}`);
 
-  const resolved = await db
+  const matched = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(itemPeople)
-    .where(eq(itemPeople.resolved, true));
-  const unresolved = await db
+    .where(sql`${itemPeople.userId} is not null`);
+  const unmatched = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(itemPeople)
-    .where(eq(itemPeople.resolved, false));
-  console.log(`item_people resolved=${resolved[0].n} unresolved=${unresolved[0].n}`);
+    .where(sql`${itemPeople.userId} is null`);
+  console.log(`item_people matched=${matched[0].n} unmatched=${unmatched[0].n}`);
 
   const inactive = await db
     .select({ name: users.name })

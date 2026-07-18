@@ -1,10 +1,9 @@
 /**
- * Hậu kiểm entity resolution bằng LUẬT (deterministic) — KHÔNG phó mặc LLM.
+ * Khớp tên bằng LUẬT (deterministic) — KHÔNG phó mặc LLM.
+ * Giả định: mỗi người trong tổ chức có định danh DUY NHẤT, không trùng tên.
  * Đối chiếu raw_name với roster:
- *   - 0 ứng viên khớp  → resolved=false (tên lạ, ngoài danh bạ).
- *   - 1 ứng viên khớp  → resolved=true, gán đúng id đó (kể cả khi LLM đoán sai).
- *   - ≥2 ứng viên khớp → resolved=false + ambiguous=true (trùng tên → hỏi người).
- * Đây là lớp bảo đảm "thà để trống còn hơn gán sai".
+ *   - Khớp 1 người  → trả userId (kể cả khi LLM đoán sai).
+ *   - Không khớp    → null (tên lạ/đại từ → giữ nguyên raw_name, không gán user).
  */
 import type { RosterEntry } from "./prompt";
 
@@ -64,35 +63,15 @@ function candidateForms(e: RosterEntry): Set<string> {
   return forms;
 }
 
-export type ResolveResult = {
-  userId: string | null;
-  resolved: boolean;
-  ambiguous: boolean; // true khi ≥2 ứng viên khớp
-  candidateIds: string[]; // các ứng viên khớp (để Phase 8 gợi ý)
-};
-
-/** Đối chiếu 1 raw_name với roster. */
-export function resolveName(rawName: string, roster: RosterEntry[]): ResolveResult {
+/** Khớp 1 raw_name với roster → userId hoặc null. */
+export function matchName(rawName: string, roster: RosterEntry[]): string | null {
   // Loại đại từ (so khớp GIỮ DẤU): "mình"≠"Minh".
-  if (PRONOUNS.has(rawName.trim().toLowerCase())) {
-    return { userId: null, resolved: false, ambiguous: false, candidateIds: [] };
-  }
+  if (PRONOUNS.has(rawName.trim().toLowerCase())) return null;
   const target = normalizeName(rawName);
-  if (!target) {
-    return { userId: null, resolved: false, ambiguous: false, candidateIds: [] };
-  }
+  if (!target) return null;
 
-  const matches: string[] = [];
   for (const e of roster) {
-    const forms = candidateForms(e);
-    if (forms.has(target)) matches.push(e.id);
+    if (candidateForms(e).has(target)) return e.id;
   }
-
-  if (matches.length === 1) {
-    return { userId: matches[0], resolved: true, ambiguous: false, candidateIds: matches };
-  }
-  if (matches.length >= 2) {
-    return { userId: null, resolved: false, ambiguous: true, candidateIds: matches };
-  }
-  return { userId: null, resolved: false, ambiguous: false, candidateIds: [] };
+  return null;
 }

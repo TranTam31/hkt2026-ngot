@@ -65,10 +65,7 @@ Nếu không loại nào hợp, tự đặt type snake_case mô tả ngắn.
    KỂ CẢ người KHÔNG có trong danh bạ (ví dụ "anh Tuấn", "bạn Lan"). Người
    ngoài danh bạ vẫn phải tạo entry với user_id=null, resolved=false (đừng bỏ sót).
    Với mỗi người:
-   - Khớp DUY NHẤT 1 người trong danh bạ (tên hoặc biệt danh) → user_id = id đó,
-     resolved = true.
-   - Nếu CÓ TỪ 2 NGƯỜI TRỞI LÊN cùng khớp (ví dụ hai người cùng tên/biệt danh)
-     → ĐừNG ĐOÁN: user_id = null, resolved = false. Chỉ con người mới được chọn.
+   - Khớp 1 người trong danh bạ (tên hoặc biệt danh) → user_id = id đó, resolved = true.
    - Không khớp ai trong danh bạ → user_id = null, resolved = false.
    - LUÔN giữ raw_name = tên gốc trong text. TUYỆT ĐỐI KHÔNG đoán bừa danh tính:
      thà để trống (resolved=false) còn hơn gán sai người.

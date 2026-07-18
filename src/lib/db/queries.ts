@@ -107,7 +107,6 @@ export async function getRoster(): Promise<RosterEntry[]> {
 export type BlockerPerson = {
   rawName: string;
   relation: string;
-  resolved: boolean;
   userName: string | null;
   userActive: boolean | null;
 };
@@ -139,7 +138,6 @@ export async function getBlockerSignals(): Promise<BlockerWithSignals[]> {
       itemId: itemPeople.itemId,
       rawName: itemPeople.rawName,
       relation: itemPeople.relation,
-      resolved: itemPeople.resolved,
       userName: users.name,
       userActive: users.active,
     })
@@ -153,7 +151,6 @@ export async function getBlockerSignals(): Promise<BlockerWithSignals[]> {
     arr.push({
       rawName: p.rawName,
       relation: p.relation,
-      resolved: p.resolved,
       userName: p.userName ?? null,
       userActive: p.userActive ?? null,
     });
@@ -216,74 +213,3 @@ export async function listUsers() {
     .orderBy(users.name);
 }
 
-// ───── Phase 8b: hàng đợi resolve người mơ hồ ─────
-export type UserOption = {
-  id: string;
-  name: string;
-  role: string | null;
-  teamName: string | null;
-  active: boolean;
-};
-
-export type UnresolvedPerson = {
-  id: string; // item_people.id
-  rawName: string;
-  relation: string;
-  ambiguous: boolean;
-  candidateIds: string[];
-  itemId: string;
-  itemType: string;
-  itemTitle: string;
-};
-
-/** Mọi user (kèm team + active) cho dropdown resolve. */
-export async function getAllUsers(): Promise<UserOption[]> {
-  const rows = await db
-    .select({
-      id: users.id,
-      name: users.name,
-      role: users.role,
-      teamName: teams.name,
-      active: users.active,
-    })
-    .from(users)
-    .leftJoin(teams, eq(users.teamId, teams.id))
-    .orderBy(users.name);
-  return rows.map((r) => ({
-    id: r.id,
-    name: r.name,
-    role: r.role ?? null,
-    teamName: r.teamName ?? null,
-    active: r.active,
-  }));
-}
-
-/** Các dòng item_people chưa resolve (resolved=false), kèm thông tin item. */
-export async function getUnresolvedPeople(): Promise<UnresolvedPerson[]> {
-  const rows = await db
-    .select({
-      id: itemPeople.id,
-      rawName: itemPeople.rawName,
-      relation: itemPeople.relation,
-      ambiguous: itemPeople.ambiguous,
-      candidateIds: itemPeople.candidateIds,
-      itemId: knowledgeItem.id,
-      itemType: knowledgeItem.type,
-      itemTitle: knowledgeItem.title,
-    })
-    .from(itemPeople)
-    .innerJoin(knowledgeItem, eq(itemPeople.itemId, knowledgeItem.id))
-    .where(eq(itemPeople.resolved, false))
-    .orderBy(desc(knowledgeItem.createdAt));
-
-  return rows.map((r) => ({
-    id: r.id,
-    rawName: r.rawName,
-    relation: r.relation,
-    ambiguous: r.ambiguous,
-    candidateIds: (r.candidateIds as string[]) ?? [],
-    itemId: r.itemId,
-    itemType: r.itemType,
-    itemTitle: r.itemTitle,
-  }));
-}

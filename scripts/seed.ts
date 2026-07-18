@@ -135,26 +135,6 @@ async function seedRoster(): Promise<Map<string, string>> {
         username: "minh",
         password: "123456",
       },
-      // Minh thứ HAI — cùng biệt danh "Minh" → tạo ca TRÙNG TÊN để demo Phase 8.
-      // Active, team Tech. Khi chat viết "Minh" → mơ hồ giữa các người.
-      {
-        name: "Minh Trần",
-        role: "Developer",
-        aliases: ["Minh"],
-        teamId: tech.id,
-        username: "minhtran",
-        password: "123456",
-      },
-      // Minh thứ BA (active) — để paste LIVE "Minh" vẫn ra ambiguous dù Minh Phạm
-      // đã rời. Hai Minh active (Minh Trần + Minh Lê) → trùng tên khi demo.
-      {
-        name: "Minh Lê",
-        role: "Content",
-        aliases: ["Minh"],
-        teamId: program.id,
-        username: "minhle",
-        password: "123456",
-      },
     ])
     .returning({ id: users.id, name: users.name });
 
@@ -370,25 +350,6 @@ Hạnh: ừ đúng, để tính sau`,
       text: `Hạnh: còn một việc đang kẹt chưa ai lo ⚠️ — track AI ethics vẫn chưa chốt được diễn giả, còn 1 slot trống mà sự kiện thì sắp tới. Cái này đang block việc chốt agenda cuối cùng, cần người nhận gấp.
 Sơn: em bận track RAG rồi, không ôm thêm nổi
 Giang: để mình hỏi thử mối bên ngoài xem`,
-    },
-    {
-      // Ca TRÙNG TÊN: "Minh" → có 2 người (Minh Phạm đã rời + Minh Trần Tech).
-      // Extract phải để resolved=false → rơi vào hàng đợi Phase 8.
-      day: 8,
-      author: "Giang Nguyễn",
-      platform: "Slack",
-      context: "#aiv-workshop-2026",
-      text: `Giang: vụ in tài liệu để Minh lo nhé, Minh nhận phần này đi
-Hạnh: ok giao Minh in 200 bộ tài liệu trước ngày sự kiện`,
-    },
-    {
-      // Ca TÊN NGOÀI DANH BẠ: "anh Tuấn" không có trong hệ thống → resolved=false.
-      day: 7,
-      author: "Hạnh Mai",
-      platform: "Zalo",
-      context: "nhóm AIV Core",
-      text: `Hạnh: phần âm thanh hội trường nhờ anh Tuấn bên AV lo giúp nhé, anh Tuấn sẽ setup loa mic sáng hôm đó
-Giang: ok để mình gửi anh Tuấn thông tin lịch`,
     },
     {
       day: 5,

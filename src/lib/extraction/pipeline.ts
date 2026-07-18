@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { extract } from "./extract";
 import { reconcile, type ReconciledItem, type Verdict } from "./reconcile";
 import { getRoster } from "@/lib/db/queries";
-import { resolveName } from "./resolve";
+import { matchName } from "./resolve";
 import type { ExtractedItem } from "./schema";
 
 const UUID_RE =
@@ -75,21 +75,15 @@ export async function commit(
       })
       .returning({ id: knowledgeItem.id });
 
-    // People — hậu kiểm bằng resolveName (không phó mặc LLM đoán).
+    // People — khớp tên bằng luật (không phó mặc LLM đoán).
     if (it.people.length > 0) {
       await db.insert(itemPeople).values(
-        it.people.map((p) => {
-          const r = resolveName(p.raw_name, roster);
-          return {
-            itemId: row.id,
-            userId: r.userId,
-            rawName: p.raw_name,
-            relation: p.relation,
-            resolved: r.resolved,
-            ambiguous: r.ambiguous,
-            candidateIds: r.candidateIds,
-          };
-        }),
+        it.people.map((p) => ({
+          itemId: row.id,
+          userId: matchName(p.raw_name, roster),
+          rawName: p.raw_name,
+          relation: p.relation,
+        })),
       );
     }
 

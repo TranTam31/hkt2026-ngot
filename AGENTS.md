@@ -117,13 +117,12 @@ knowledge_item(
   embedding     vector  -- pgvector, cho semantic search
 )
 
--- Quan hệ người ↔ item; CHỊU ĐƯỢC null (entity resolution chưa xong)
+-- Quan hệ người ↔ item; CHỊU ĐƯỢC null (tên lạ ngoài danh bạ)
 item_people(
   item_id     → knowledge_item.id,
-  user_id     → users.id  NULL,   -- null = chưa resolve được
+  user_id     → users.id  NULL,   -- null = không khớp danh bạ
   raw_name    text,               -- LUÔN giữ tên thô từ text (không mất thông tin)
-  relation    text,               -- 'owner'|'mentioned'|'raised_by'
-  resolved    boolean
+  relation    text                -- 'owner'|'mentioned'|'raised_by'
 )
 
 -- Nối các mẩu tri thức với nhau (blocker↔decision, duplication↔duplication)
@@ -233,19 +232,21 @@ bền vững trong hệ thống".
 - authored (tự động): tri thức chung do 1 người tạo → `visibility='org'` + `authored_by`.
 - org: toàn bộ kho.
 
-### Entity Resolution (bài toán khó — xử lý đúng, đừng né)
+### Khớp tên (name matching)
 Text viết "giao cho người A" → model KHÔNG tự biết A là `user_id` nào. Giải pháp:
 1. **Roster trong prompt:** nhúng danh bạ user (id + tên + aliases + team) vào prompt
-   để LLM đối chiếu → trả `user_id` khi khớp.
-2. **Cho phép null:** không chắc → `user_id=null` + giữ `raw_name`. **Không đoán bừa.**
-3. **Human-in-the-loop:** ca mơ hồ → hỏi lại "'người A' là ai?" với dropdown user.
-   Đây là điểm demo đẹp (cho thấy hiểu giới hạn của AI), không phải điểm yếu.
-4. **Tích lũy alias:** mỗi lần user xác nhận → lưu alias mới vào `users.aliases` → lần
-   sau tự nhận.
+   để LLM đối chiếu.
+2. **Hậu kiểm bằng luật:** `matchName(raw, roster)` (src/lib/extraction/resolve.ts)
+   chuẩn hóa (bỏ tiền tố xưng hô/dấu/đại từ) rồi đối chiếu tên+alias → trả `user_id`.
+3. **Cho phép null:** không khớp → `user_id=null` + giữ `raw_name`. **Không đoán bừa.**
 
-**Graceful degradation:** người tồn tại ở 2 mức — `resolved=true` (nối được
-user_id) hoặc `resolved=false` (chỉ có raw_name, nâng cấp sau). Hệ thống KHÔNG sụp
-khi gặp mơ hồ, nó giữ thô và nâng cấp dần.
+> **Giả định:** mỗi người trong tổ chức có định danh DUY NHẤT, không trùng tên.
+> Tính năng human-in-the-loop resolve người mơ hồ (queue trùng tên + học alias +
+> người ngoài tổ chức) đã được GỠ khỏi `main` để thu gọn scope demo, lưu ở
+> nhánh `resolve-name` (logic vẫn hay, giữ để tham khảo sau).
+
+**Graceful degradation:** người tồn tại ở 2 mức — khớp danh bạ (nối được user_id)
+hoặc chỉ có raw_name (tên lạ). Hệ thống KHÔNG sụp khi gặp tên lạ, nó giữ thô.
 
 **Tính năng ăn tiền từ authorship:** (1) Expertise mapping "ai biết về X?",
 (2) Chống lặp "việc này Alice đã quyết rồi", (3) Blocker có chủ (owner + số tuần chờ).
@@ -261,8 +262,7 @@ khi gặp mơ hồ, nó giữ thô và nâng cấp dần.
 ### 🟡 NẾU CÒN GIỜ (~12h giữa)
 5. **Auto weekly digest** (LLM tổng hợp status trong tuần từ DB có cấu trúc).
 6. **Blocker highlight/alert** (query severity=high hoặc lặp nhiều tuần → dashboard).
-7. **Human-in-the-loop** resolve người mơ hồ.
-8. **Slack/Discord slash-command** (bằng chứng cắm được vào đời thực).
+7. **Slack/Discord slash-command** (bằng chứng cắm được vào đời thực).
 
 ### 🔴 CẮT KHÔNG THƯƠNG TIẾC
 - Tích hợp Slack/email/Google **thật** qua OAuth (ngốn thời gian).

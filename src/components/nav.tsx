@@ -6,7 +6,6 @@ const LINKS = [
   { href: "/capture", label: "Capture" },
   { href: "/dashboard", label: "Dashboard" },
   { href: "/decisions", label: "Quyết định" },
-  { href: "/resolve", label: "Gán danh tính" },
   { href: "/ask", label: "Hỏi đáp" },
 ];
 

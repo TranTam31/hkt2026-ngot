@@ -25,7 +25,7 @@
 | 5     | Dashboard + Decision log              | 🟢 Core        | —              |
 | 6     | Seed data (kịch bản demo)             | 🟢 Core        | ✅ seed OK, 🛑 chờ user verify browser |
 | 7     | Weekly digest + Blocker alert         | 🟡 Nếu còn giờ | —              |
-| 8     | Human-in-the-loop resolve người       | 🟡 Nếu còn giờ | —              |
+| 8     | Human-in-the-loop resolve người       | ⛔ Đã gỡ khỏi main | → nhánh `resolve-name` |
 | 9     | Đánh bóng UI + chuẩn bị pitch         | 🟡             | —              |
 
 ---
@@ -249,9 +249,16 @@ thẳng cú "người đã rời". build + tsc pass.
 > (seed chạy từng beat độc lập, không tạo link). Supersede sẽ hiện sau khi
 > commit DATA B live ở /capture lúc demo — đúng luồng human-in-the-loop.
 
-## Phase 8 — Human-in-the-loop resolve người (🟡)
+## Phase 8 — Human-in-the-loop resolve người (🟡) — ⛔ ĐÃ GỠ KHỎI MAIN
 
-### 8a — HẬU KIỂM entity resolution bằng LUẬT ✅ (đã xong)
+> **QUYẾT ĐỊỌNH (về sau):** Toàn bộ Phase 8 (8a + 8b + external-person) đã được
+> **gỡ khỏi nhánh `main`** để thu gọn scope demo. Giả định mới: mỗi người có
+> định danh DUY NHẤT, không trùng tên → chỉ cần `matchName()` đơn giản. Toàn bộ code
+> Phase 8 (trang `/resolve`, actions, cột DB ambiguous/candidate_ids/external, học
+> alias) còn nguyên ở nhánh **`resolve-name`** để tham khảo. Phần dưới đây giữ
+> lại làm lịch sử thiết kế, KHÔNG còn đúng với `main`.
+
+### 8a — HẬU KIỂM entity resolution bằng LUẬT ✅ (đã xong — nay gỡ khỏi main)
 
 > **Vấn đề phát hiện:** chỉ dựa LLM tuân prompt KHÔNG đủ — gặp trùng tên
 > ("Minh") LLM đoán bừa resolved=true; gặp tên lạ ("anh Tuấn") LLM nuốt luôn.

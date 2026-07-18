@@ -104,13 +104,8 @@ export function CapturePreview({
         {item.people.length > 0 && (
           <div className="flex flex-wrap gap-2">
             {item.people.map((p, j) => (
-              <Badge
-                key={j}
-                variant={p.resolved ? "secondary" : "outline"}
-                className={p.resolved ? "" : "border-dashed text-amber-700"}
-              >
+              <Badge key={j} variant="secondary">
                 {p.relation}: {p.raw_name}
-                {p.resolved ? " ✓" : " (chưa resolve)"}
               </Badge>
             ))}
           </div>

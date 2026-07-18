@@ -75,8 +75,8 @@ export const knowledgeItem = pgTable(
 );
 
 // ─────────────────────────────────────────────────────────────
-// Item ↔ People — CHỊU ĐƯỢC null (entity resolution chưa xong).
-// user_id null = chưa resolve; raw_name luôn giữ tên thô từ text.
+// Item ↔ People — CHỊU ĐƯỢC null (tên lạ ngoài danh bạ).
+// user_id null = không khớp danh bạ; raw_name luôn giữ tên thô từ text.
 // ─────────────────────────────────────────────────────────────
 export const itemPeople = pgTable(
   "item_people",
@@ -88,14 +88,6 @@ export const itemPeople = pgTable(
     userId: uuid("user_id").references(() => users.id),
     rawName: text("raw_name").notNull(),
     relation: text("relation").notNull(), // 'owner'|'mentioned'|'raised_by'
-    resolved: boolean("resolved").notNull().default(false),
-    // Trùng tên: có ≥2 ứng viên khớp → cần người chọn (Phase 8).
-    ambiguous: boolean("ambiguous").notNull().default(false),
-    // Các user_id ứng viên (khi ambiguous) → gợi ý cho màn resolve.
-    candidateIds: jsonb("candidate_ids").$type<string[]>().notNull().default([]),
-    // Người NGOÀI tổ chức (vendor/khách): đã xử lý nhưng KHÔNG gán user nội bộ.
-    // userId=null + resolved=true + external=true → rời hàng đợi, giữ rawName.
-    external: boolean("external").notNull().default(false),
   },
   (t) => [
     index("ip_item_idx").on(t.itemId),

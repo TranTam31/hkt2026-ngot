@@ -1,12 +1,9 @@
 /**
- * Verify 4 đoạn paste demo cho kết quả đúng (analyze-only, KHÔNG ghi DB cho #1/#2).
- * #3/#4 cần kiểm resolve → dùng resolveName trực tiếp.
+ * Verify các đoạn paste demo cho kết quả đúng (analyze-only, KHÔNG ghi DB).
  *   npx tsx scripts/demo-paste-check.ts
  */
 import "./_env";
 import { analyze } from "@/lib/extraction/pipeline";
-import { getRoster } from "@/lib/db/queries";
-import { resolveName } from "@/lib/extraction/resolve";
 
 const D1 = `Hạnh: chào cả nhà buổi sáng ☀️
 Sơn: morning 😄 cuối tuần ai đi cà phê không
@@ -29,15 +26,6 @@ async function main() {
   const r2 = await analyze(D2);
   for (const r of r2)
     console.log(`  → ${r.item.type}:${r.item.title} | verdict=${r.verdict}`);
-
-  console.log("\n=== #3/#4 Resolve (rule-based, không API) ===");
-  const roster = await getRoster();
-  for (const raw of ["Minh", "anh Dũng"]) {
-    const rr = resolveName(raw, roster);
-    console.log(
-      `  "${raw}" → resolved=${rr.resolved} ambiguous=${rr.ambiguous} candidates=${rr.candidateIds.length}`,
-    );
-  }
 
   console.log("\nDEMO-PASTE CHECK DONE");
   process.exit(0);

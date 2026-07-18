@@ -51,7 +51,7 @@ In ra:
 - **Đếm theo type** (decision / blocker / status / action_item / risk / question).
 - **Khoảng thời gian** (min→max `created_at`) — xác nhận trải đều 3 tháng.
 - **Nguồn** (platform — context) — xác nhận data đa nền tảng.
-- **item_people resolved/unresolved** — kỳ vọng `unresolved=0` (resolve hết tên).
+- **item_people matched/unmatched** — kỳ vọng `unmatched=0` (mọi tên khớp danh bạ).
 - **User đã rời** — kỳ vọng thấy `Minh Phạm`.
 
 Hoặc xem trực quan trong Drizzle Studio:
