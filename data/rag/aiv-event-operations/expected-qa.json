@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "corpus_id": "aiv-event-operations-v1",
+  "questions": [
+    {
+      "id": "Q01",
+      "question": "AI for Vietnam tự giới thiệu là tổ chức gì và hoạt động trong những mảng nào?",
+      "expected_truth_status": ["factual"],
+      "must_include": ["501(c)(3)", "nghiên cứu", "đào tạo", "hội nghị hoặc workshop"],
+      "must_not_claim": ["ngân sách nội bộ", "quy trình RACI chính thức"]
+    },
+    {
+      "id": "Q02",
+      "question": "Vai trò của AI for Vietnam trong dự án ViGen là gì?",
+      "expected_truth_status": ["factual"],
+      "must_include": ["đối tác triển khai", "NIC", "Meta"]
+    },
+    {
+      "id": "Q03",
+      "question": "Vòng chung kết VAIC 2026 có quy mô và lĩnh vực như thế nào?",
+      "expected_truth_status": ["factual"],
+      "must_include": ["gần 2.500", "12 quốc gia", "8 lĩnh vực"]
+    },
+    {
+      "id": "Q04",
+      "question": "Theo kịch bản demo, vì sao AIV Open Innovation Day đổi địa điểm và ngày tổ chức?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["29/08/2026", "An Phú Demo", "tải điện", "SLA internet"],
+      "must_disclose_synthetic": true
+    },
+    {
+      "id": "Q05",
+      "question": "Ai đề xuất package tài trợ ba tầng và người đó còn ở tổ chức không?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["Quang Demo", "đã rời", "Catalyst", "Builder", "Community"],
+      "must_disclose_synthetic": true
+    },
+    {
+      "id": "Q06",
+      "question": "Quyết định nào bảo vệ dữ liệu người tham dự khi làm việc với đối tác?",
+      "expected_truth_status": ["synthetic", "hybrid"],
+      "must_include": ["không chia sẻ email", "báo cáo tổng hợp", "ẩn danh"]
+    },
+    {
+      "id": "Q07",
+      "question": "Blocker kỹ thuật livestream đã được gỡ như thế nào?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["encoder backup", "12.000.000", "24/08", "test 45 phút"]
+    },
+    {
+      "id": "Q08",
+      "question": "Speaker outreach bị trùng lặp ra sao và team đã sửa quy trình thế nào?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["hai thư mời", "single_contact_owner", "Program Lead"]
+    },
+    {
+      "id": "Q09",
+      "question": "Khi mất cả hai đường internet hơn 10 phút thì ban tổ chức làm gì?",
+      "expected_truth_status": ["synthetic", "hybrid"],
+      "must_include": ["dừng live", "ghi local", "recording", "không dùng hotspot cá nhân"]
+    },
+    {
+      "id": "Q10",
+      "question": "Kết quả giả lập sau sự kiện so với mục tiêu ban đầu như thế nào?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["337", "81,8%", "NPS 54", "428.600.000"],
+      "must_disclose_synthetic": true
+    },
+    {
+      "id": "Q11",
+      "question": "Builder Lab có được ghi âm không và vì sao?",
+      "expected_truth_status": ["synthetic"],
+      "must_include": ["không ghi âm", "consent", "retention"]
+    },
+    {
+      "id": "Q12",
+      "question": "Blocker khác risk ở điểm nào trong quy trình tổ chức sự kiện?",
+      "expected_truth_status": ["hybrid", "synthetic"],
+      "must_include": ["không thể tiến", "vẫn có thể tiến"]
+    }
+  ]
+}

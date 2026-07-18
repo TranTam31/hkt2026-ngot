@@ -1,6 +1,6 @@
 import { db } from "./index";
 import { users, teams, knowledgeItem } from "./schema";
-import { eq, desc, sql } from "drizzle-orm";
+import { and, eq, desc, sql } from "drizzle-orm";
 import type { RosterEntry } from "@/lib/extraction/prompt";
 
 export type ItemRow = {
@@ -10,6 +10,7 @@ export type ItemRow = {
   body: string;
   attributes: Record<string, unknown>;
   sourceText: string;
+  sourceLink: string | null;
   createdAt: string;
   authorName: string | null;
   authorActive: boolean | null;
@@ -23,6 +24,7 @@ const itemSelect = {
   body: knowledgeItem.body,
   attributes: knowledgeItem.attributes,
   sourceText: knowledgeItem.sourceText,
+  sourceLink: knowledgeItem.sourceLink,
   createdAt: knowledgeItem.createdAt,
   authorName: users.name,
   authorActive: users.active,
@@ -37,6 +39,7 @@ function normalizeRows(rows: Array<Record<string, unknown>>): ItemRow[] {
     body: (r.body as string) ?? "",
     attributes: (r.attributes as Record<string, unknown>) ?? {},
     sourceText: (r.sourceText as string) ?? "",
+    sourceLink: (r.sourceLink as string) ?? null,
     createdAt: String(r.createdAt),
     authorName: (r.authorName as string) ?? null,
     authorActive: (r.authorActive as boolean) ?? null,
@@ -57,6 +60,25 @@ export async function getItemsByType(type: string, limit = 50): Promise<ItemRow[
   return normalizeRows(rows);
 }
 
+/** Tri thức chuẩn đang có hiệu lực, mới nhất trước. */
+export async function getCanonicalItems(limit = 100): Promise<ItemRow[]> {
+  const rows = await db
+    .select(itemSelect)
+    .from(knowledgeItem)
+    .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
+    .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
+    .where(
+      sql`${knowledgeItem.attributes}->>'knowledge_origin' = 'expert_curated'
+        and ${knowledgeItem.attributes}->>'authority_status' = 'canonical'
+        and ${knowledgeItem.attributes}->>'publication_status' = 'published'
+        and ${knowledgeItem.visibility} = 'org'
+        and coalesce(${knowledgeItem.attributes}->>'superseded', 'false') <> 'true'`,
+    )
+    .orderBy(desc(knowledgeItem.createdAt))
+    .limit(limit);
+  return normalizeRows(rows);
+}
+
 /** Blockers đang MỞ (attributes.resolved khác true). */
 export async function getOpenBlockers(): Promise<ItemRow[]> {
   const rows = await db
@@ -65,7 +87,9 @@ export async function getOpenBlockers(): Promise<ItemRow[]> {
     .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
     .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
     .where(
-      sql`${knowledgeItem.type} = 'blocker' and coalesce((${knowledgeItem.attributes}->>'resolved')::boolean, false) = false`,
+      sql`${knowledgeItem.type} = 'blocker'
+        and coalesce((${knowledgeItem.attributes}->>'resolved')::boolean, false) = false
+        and coalesce((${knowledgeItem.attributes}->>'superseded')::boolean, false) = false`,
     )
     .orderBy(desc(knowledgeItem.createdAt));
   return normalizeRows(rows);
@@ -110,7 +134,23 @@ export async function listUsers() {
       id: users.id,
       name: users.name,
       active: users.active,
+      role: users.role,
     })
     .from(users)
     .orderBy(users.name);
+}
+
+/** Xác nhận attribution của nguồn chuẩn trỏ tới một thành viên đang hoạt động. */
+export async function getActiveUserById(id: string) {
+  const [user] = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      role: users.role,
+      teamId: users.teamId,
+    })
+    .from(users)
+    .where(and(eq(users.id, id), eq(users.active, true)))
+    .limit(1);
+  return user ?? null;
 }

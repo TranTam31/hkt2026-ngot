@@ -3,6 +3,7 @@ import { Type, type Schema } from "@google/genai";
 import { embed } from "@/lib/gemini/embed";
 import { retrieveByEmbedding, type RetrievedChunk } from "@/lib/rag/retrieve";
 import type { ExtractedItem } from "./schema";
+import { isCanonicalKnowledge } from "@/lib/knowledge/metadata";
 
 // Quan hệ giữa candidate mới và tri thức đã có.
 export type Verdict = "new" | "duplicate" | "supersedes" | "relates_to";
@@ -16,6 +17,7 @@ export type RelatedRef = {
   authorActive: boolean | null;
   createdAt: string;
   distance: number;
+  canonical: boolean;
 };
 
 // Một candidate item đã được đối chiếu với kho tri thức.
@@ -66,6 +68,7 @@ function refFromChunk(c: RetrievedChunk): RelatedRef {
     authorActive: c.authorActive,
     createdAt: c.createdAt,
     distance: c.distance,
+    canonical: isCanonicalKnowledge(c.attributes),
   };
 }
 

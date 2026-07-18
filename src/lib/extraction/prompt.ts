@@ -8,6 +8,8 @@ export type RosterEntry = {
   team?: string | null;
 };
 
+export type ExtractionSourceKind = "capture" | "expert_curated";
+
 export function buildRoster(entries: RosterEntry[]): string {
   if (entries.length === 0) return "(danh bạ trống)";
   return entries
@@ -19,10 +21,30 @@ export function buildRoster(entries: RosterEntry[]): string {
     .join("\n");
 }
 
-export function buildExtractionPrompt(rawText: string, roster: string): string {
+export function buildExtractionPrompt(
+  rawText: string,
+  roster: string,
+  sourceKind: ExtractionSourceKind = "capture",
+): string {
+  const sourceGuidance =
+    sourceKind === "expert_curated"
+      ? `NGUỒN ĐẦU VÀO LÀ TÀI LIỆU TRI THỨC ĐÃ ĐƯỢC CHUYÊN GIA DUYỆT.
+- Ưu tiên type policy (chính sách/ràng buộc), procedure (các bước thực hiện),
+  guideline (hướng dẫn/khuyến nghị), definition (định nghĩa), reference (thông
+  tin tham chiếu bền vững). Vẫn dùng decision/risk/... nếu tài liệu thực sự ghi
+  một quyết định hoặc sự kiện thuộc loại đó.
+- Câu nêu ví dụ, giả định, tình huống minh hoạ KHÔNG phải blocker/status/action
+  đang xảy ra. Hãy giữ nó trong body/attributes của policy hoặc procedure liên quan.
+- Bóc các quy tắc/định nghĩa có thể truy hồi độc lập, nhưng không băm vụn từng câu
+  nếu chúng cần nhau để giữ đúng nghĩa. Không làm thay đổi tính chuẩn tắc của nguồn.`
+      : `NGUỒN ĐẦU VÀO LÀ CHAT/NOTES/MEETING CÓ THỂ LỘN XỘN.
+Chỉ giữ thông tin nghiệp vụ bền vững; loại bỏ hội thoại xã giao và nhiễu.`;
+
   return `Bạn là engine trích xuất TRI THỨC NGHIỆP VỤ của một tổ chức. Nhiệm vụ:
-đọc đoạn văn bản lộn xộn (chat/notes/meeting) và chỉ bóc ra những mẩu thông tin
-CÓ GIÁ TRỊ LÂU DÀI cho tổ chức, dưới dạng CÓ CẤU TRÚC.
+đọc nguồn đầu vào và bóc ra những mẩu thông tin CÓ GIÁ TRỊ LÂU DÀI cho tổ chức,
+dưới dạng CÓ CẤU TRÚC.
+
+${sourceGuidance}
 
 DANH BẠ THÀNH VIÊN (dùng để nhận diện người):
 ${roster}
@@ -49,6 +71,9 @@ lặp lại ý người khác vừa nói.
 - action_item: việc ai đó CAM KẾT sẽ làm ("mình sẽ", "B lo phần...").
 - duplication: hai bên làm TRÙNG, phí công (KHÔNG phải blocker).
 - question: câu hỏi/khoảng trống kiến thức CHƯA được giải đáp (nếu còn treo).
+- policy: quy tắc/ràng buộc chính thức. procedure: quy trình/các bước thực hiện.
+- guideline: hướng dẫn hoặc khuyến nghị. definition: định nghĩa chuẩn.
+- reference: thông tin tham chiếu bền vững không thuộc các loại trên.
 Nếu không loại nào hợp, tự đặt type snake_case mô tả ngắn.
 
 ─── QUY TẮC NỘI DUNG ───

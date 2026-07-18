@@ -3,6 +3,7 @@ import {
   buildExtractionPrompt,
   buildRoster,
   extractionResponseSchema,
+  type ExtractionSourceKind,
   type RosterEntry,
 } from "./prompt";
 import {
@@ -18,8 +19,13 @@ import {
 export async function extract(
   rawText: string,
   roster: RosterEntry[] = [],
+  options: { sourceKind?: ExtractionSourceKind } = {},
 ): Promise<ExtractedItem[]> {
-  const prompt = buildExtractionPrompt(rawText, buildRoster(roster));
+  const prompt = buildExtractionPrompt(
+    rawText,
+    buildRoster(roster),
+    options.sourceKind,
+  );
   const result = await generateWithRetry({
     model: CHAT_MODEL,
     contents: prompt,

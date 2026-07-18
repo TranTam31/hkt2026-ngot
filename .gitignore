@@ -23,6 +23,11 @@
 # misc
 .DS_Store
 *.pem
+__pycache__/
+*.py[cod]
+
+# local document-authoring workspace (final artifacts live in /deliverables)
+/.doc_work/
 
 # debug
 npm-debug.log*

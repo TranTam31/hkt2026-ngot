@@ -13,6 +13,7 @@
     "db:studio": "drizzle-kit studio",
     "extract:check": "tsx scripts/extract-check.ts",
     "seed:users": "tsx scripts/seed-users.ts",
+    "seed:aiv-events": "node --import tsx scripts/seed-aiv-event-corpus.ts",
     "reconcile:check": "tsx scripts/reconcile-check.ts"
   },
   "dependencies": {

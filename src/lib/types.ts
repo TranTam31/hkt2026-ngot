@@ -6,6 +6,11 @@ export const TYPE_COLORS: Record<string, string> = {
   duplication: "bg-purple-100 text-purple-800",
   action_item: "bg-green-100 text-green-800",
   question: "bg-cyan-100 text-cyan-800",
+  policy: "bg-emerald-100 text-emerald-800",
+  procedure: "bg-teal-100 text-teal-800",
+  guideline: "bg-lime-100 text-lime-800",
+  definition: "bg-indigo-100 text-indigo-800",
+  reference: "bg-orange-100 text-orange-800",
 };
 
 export function typeColor(type: string): string {
