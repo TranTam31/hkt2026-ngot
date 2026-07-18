@@ -8,6 +8,8 @@ export type PersistOptions = {
   teamId?: string | null;
   visibility?: "private" | "org";
   sourceLink?: string | null;
+  // Cho phép seed đặt thời điểm tạo (mô phỏng timeline). Bỏ trống = now().
+  createdAt?: Date | null;
 };
 
 const UUID_RE =
@@ -50,6 +52,7 @@ export async function persistItems(
         teamId: opts.teamId ?? null,
         visibility: opts.visibility ?? "org",
         embedding,
+        ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
       })
       .returning({ id: knowledgeItem.id });
 

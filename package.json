@@ -13,7 +13,10 @@
     "db:studio": "drizzle-kit studio",
     "extract:check": "tsx scripts/extract-check.ts",
     "seed:users": "tsx scripts/seed-users.ts",
-    "reconcile:check": "tsx scripts/reconcile-check.ts"
+    "reconcile:check": "tsx scripts/reconcile-check.ts",
+    "seed": "tsx scripts/seed.ts",
+    "seed:reset": "tsx scripts/seed-reset.ts",
+    "seed:verify": "tsx scripts/seed-verify.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

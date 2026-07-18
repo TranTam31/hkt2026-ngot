@@ -23,7 +23,7 @@
 | 3     | Capture UI (paste-in) nối engine → DB | 🟢 Core        | 🛑             |
 | 4     | RAG hỏi-đáp + citation                | 🟢 Core        | 🛑             |
 | 5     | Dashboard + Decision log              | 🟢 Core        | —              |
-| 6     | Seed data (kịch bản demo)             | 🟢 Core        | 🛑             |
+| 6     | Seed data (kịch bản demo)             | 🟢 Core        | ✅ seed OK, 🛑 chờ user verify browser |
 | 7     | Weekly digest + Blocker alert         | 🟡 Nếu còn giờ | —              |
 | 8     | Human-in-the-loop resolve người       | 🟡 Nếu còn giờ | —              |
 | 9     | Đánh bóng UI + chuẩn bị pitch         | 🟡             | —              |
@@ -183,11 +183,25 @@
 
 **Triển khai:**
 
-- [ ] `scripts/seed.ts`: - Tạo 2 team + 4 user (**1 user `active=false`** — để demo "đã rời tổ chức"),
-      có `aliases`. - 20-30 đoạn text thô **có tính liên kết câu chuyện** (một quyết định
-      vendor A do user sẽ rời tổ chức đưa ra; một blocker lặp lại vài tuần; v.v.). - Chạy qua `extract()` + `persist()` **có `sleep` giữa các call** (tránh 429).
-- [ ] Chuẩn bị file `scripts/demo-questions.md`: 4-5 câu hỏi demo **biết chắc**
-      data trả lời được (ví dụ "vì sao chọn vendor A?", "ai biết về X?").
+- [x] `scripts/seed.ts` (npm `seed`): kịch bản **AIV AI Workshop 2026**, 3 team
+      (Program/Tech/Ops) + 4 user (**Minh Phạm `active=false`** — TNV đã rời).
+      16 beats kể câu chuyện 3 tháng theo mốc (`createdAt` lùi 90→5 ngày):
+      chọn vendor An Phú → **đổi sang Bình Minh** (supersedes); blocker GPU **lặp lại**
+      rồi được gỡ (Colab). Chạy qua `extract(text, rosterEntries)` + `persistItems`
+      với `createdAt` + `sleep(1500ms)`. **Roster gồm CẢ người đã rời** để resolve
+      đúng tên Minh (khác `getRoster()` production chỉ lấy active).
+      Thêm `createdAt?` vào `PersistOptions` để mô phỏng timeline.
+- [x] `scripts/demo-questions.md`: 6 câu hỏi demo (5 có đáp án + 1 âm tính "không bịa"),
+      map vào 3 wow moment + thứ tự pitch gợi ý.
+- Verify: 17 items rải đều 19/4→13/7, `item_people resolved=24 / unresolved=0`, Minh đã rời.
+- [x] **Enrich (theo yêu cầu user):** mỗi beat giờ là khối tin nhắn **rời rạc, đa
+      nền tảng** (Slack #aiv-general/#aiv-workshop-2026, Zalo, Email, Meeting note)
+      **có nhiễu** (chào hỏi, emoji, chuyện phiếm ăn bún chả). Thêm `platform`+`context`
+      vào `Beat`, lưu vào `sourceLink`. Kết quả: **24 items**, beat toàn chuyện
+      phiếm → `(trống)` (lọc nhiễu hoạt động), `resolved=36/unresolved=0`, 8 nguồn.
+- [x] Thêm script: `seed:reset` (xóa sạch, `scripts/seed-reset.ts`),
+      `seed:verify` (`scripts/seed-verify.ts`). File **`SEED-INSTRUCTION.md`** (hướng
+      dẫn nạp/kiểm tra/xóa/xử lý sự cố).
 
 **✅ Checkpoint nội bộ:**
 
