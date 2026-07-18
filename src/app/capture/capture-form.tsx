@@ -18,6 +18,28 @@ export function CaptureForm({
   const [reconciled, setReconciled] = useState<ReconciledItem[] | null>(null);
   const [selected, setSelected] = useState<boolean[]>([]);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [parsingFile, setParsingFile] = useState(false);
+
+  async function handleFile(file: File | null) {
+    if (!file) return;
+    setParsingFile(true);
+    setError(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/parse-file", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Lỗi đọc file.");
+      // Đổ text đã trích vào ô nhập — người dùng xem/sửa rồi mới phân tích.
+      setRawText((prev) =>
+        prev.trim() ? `${prev}\n\n${data.text}` : data.text,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi đọc file.");
+    } finally {
+      setParsingFile(false);
+    }
+  }
 
   async function handleAnalyze() {
     setAnalyzing(true);
@@ -103,10 +125,30 @@ export function CaptureForm({
       </div>
 
       <div className="mt-6 space-y-4">
+        {!reconciled && (
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-dashed px-3 py-1.5 hover:bg-muted">
+              <input
+                type="file"
+                accept=".pdf,.docx,.txt,.md,.markdown,.csv"
+                className="hidden"
+                disabled={parsingFile || analyzing}
+                onChange={(e) => {
+                  handleFile(e.target.files?.[0] ?? null);
+                  e.target.value = "";
+                }}
+              />
+              {parsingFile ? "Đang đọc file…" : "Tải file (PDF / DOCX / TXT)"}
+            </label>
+            <span className="text-xs text-muted-foreground">
+              Nội dung trích từ file sẽ đổ vào ô dưới để bạn xem lại trước khi phân tích.
+            </span>
+          </div>
+        )}
         <Textarea
           value={rawText}
           onChange={(e) => setRawText(e.target.value)}
-          placeholder="Dán đoạn chat, meeting notes, hoặc weekly update vào đây..."
+          placeholder="Dán đoạn chat, meeting notes, weekly update — hoặc tải file PDF/DOCX ở trên..."
           className="min-h-48 font-mono text-sm"
           disabled={analyzing || !!reconciled}
         />

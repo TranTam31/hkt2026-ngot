@@ -23,7 +23,11 @@
     "auth:backfill": "tsx scripts/backfill-auth.ts",
     "demo:paste": "tsx scripts/demo-paste-check.ts",
     "chat:tables": "tsx scripts/add-chat-tables.ts",
-    "chat:check": "tsx scripts/chat-check.ts"
+    "chat:check": "tsx scripts/chat-check.ts",
+    "parse:check": "tsx scripts/parse-file-check.ts",
+    "test:work-intent": "node --import tsx --test tests/work-intent/*.test.ts",
+    "test:ingestion": "node --import tsx --test tests/ingestion/*.test.ts",
+    "test": "node --import tsx --test tests/**/*.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",
@@ -31,7 +35,9 @@
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.25.0",
+    "mammoth": "^1.12.0",
     "next": "16.2.10",
+    "pdf-parse": "^2.4.5",
     "postgres": "^3.4.9",
     "radix-ui": "^1.6.2",
     "react": "19.2.4",
