@@ -10,7 +10,10 @@ async function main() {
   await db.execute(
     sql`ALTER TABLE item_people ADD COLUMN IF NOT EXISTS candidate_ids jsonb NOT NULL DEFAULT '[]'::jsonb`,
   );
-  console.log("Đã thêm cột ambiguous + candidate_ids vào item_people.");
+  await db.execute(
+    sql`ALTER TABLE item_people ADD COLUMN IF NOT EXISTS external boolean NOT NULL DEFAULT false`,
+  );
+  console.log("Đã thêm cột ambiguous + candidate_ids + external vào item_people.");
   process.exit(0);
 }
 main().catch((e) => {

@@ -93,6 +93,9 @@ export const itemPeople = pgTable(
     ambiguous: boolean("ambiguous").notNull().default(false),
     // Các user_id ứng viên (khi ambiguous) → gợi ý cho màn resolve.
     candidateIds: jsonb("candidate_ids").$type<string[]>().notNull().default([]),
+    // Người NGOÀI tổ chức (vendor/khách): đã xử lý nhưng KHÔNG gán user nội bộ.
+    // userId=null + resolved=true + external=true → rời hàng đợi, giữ rawName.
+    external: boolean("external").notNull().default(false),
   },
   (t) => [
     index("ip_item_idx").on(t.itemId),

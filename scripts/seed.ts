@@ -136,13 +136,23 @@ async function seedRoster(): Promise<Map<string, string>> {
         password: "123456",
       },
       // Minh thứ HAI — cùng biệt danh "Minh" → tạo ca TRÙNG TÊN để demo Phase 8.
-      // Active, team Tech. Khi chat viết "Minh" → mơ hồ giữa 2 người.
+      // Active, team Tech. Khi chat viết "Minh" → mơ hồ giữa các người.
       {
         name: "Minh Trần",
         role: "Developer",
         aliases: ["Minh"],
         teamId: tech.id,
         username: "minhtran",
+        password: "123456",
+      },
+      // Minh thứ BA (active) — để paste LIVE "Minh" vẫn ra ambiguous dù Minh Phạm
+      // đã rời. Hai Minh active (Minh Trần + Minh Lê) → trùng tên khi demo.
+      {
+        name: "Minh Lê",
+        role: "Content",
+        aliases: ["Minh"],
+        teamId: program.id,
+        username: "minhle",
         password: "123456",
       },
     ])

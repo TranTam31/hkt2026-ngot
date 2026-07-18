@@ -21,7 +21,8 @@
     "radar:check": "tsx scripts/radar-check.ts",
     "auth:cols": "tsx scripts/add-auth-cols.ts",
     "auth:backfill": "tsx scripts/backfill-auth.ts",
-    "resolve:cols": "tsx scripts/add-resolve-cols.ts"
+    "resolve:cols": "tsx scripts/add-resolve-cols.ts",
+    "demo:paste": "tsx scripts/demo-paste-check.ts"
   },
   "dependencies": {
     "@google/genai": "^2.12.0",

@@ -271,15 +271,21 @@ thẳng cú "người đã rời". build + tsc pass.
 **✅ Verify:** 48 people, unresolved=4 — 3 ca "Minh" ambiguous + 1 "anh Tuấn" tên
 lạ; Minh Phạm resolve đúng 8 item; radar vẫn hiện "người đã rời (Minh Phạm)".
 
-### 8b — Màn resolve (hàng đợi) + học alias (⏳ chưa làm)
+### 8b — Màn resolve (hàng đợi) + học alias ✅ (đã xong)
 
-- [ ] Trang/section liệt kê `item_people` có `resolved=false` (chia: trùng tên
-      có gợi ý từ candidate_ids / tên lạ chọn tự do).
-- [ ] Với mỗi ca: dropdown chọn user → cập nhật `user_id`, `resolved=true`,
-      `ambiguous=false`.
-- [ ] Khi xác nhận: **lưu alias mới** vào `users.aliases` → lần sau tự nhận.
+- [x] `getUnresolvedPeople()` + `getAllUsers()` trong queries.ts (types
+      `UnresolvedPerson`, `UserOption`).
+- [x] `src/lib/resolve/actions.ts` — `resolvePersonAction`: update item_people
+      (userId, resolved=true, ambiguous=false, candidateIds=[]) + **học alias**
+      (thêm rawName đã làm gọn vào users.aliases). `revalidatePath`.
+- [x] `/resolve` (server) + `resolve-row.tsx` (client, `useActionState`): chia
+      **Trùng tên** (gợi ý candidate_ids lên đầu dropdown) và **Ngoài danh bạ**
+      (chọn tự do). Checkbox "Học tên gọi này" mặc định bật.
+- [x] Nav +link "Gán danh tính".
 
-**✅ Checkpoint nội bộ:** resolve 1 ca → DB cập nhật đúng + alias được lưu.
+**✅ Verify:** trang 200; gán "anh Tuấn"→Sơn Vũ → item_people resolved=true +
+alias "Tuấn" được thêm vào users.aliases (đã undo về trạng thái demo sạch: 4 ca chờ).
+tsc + build pass.
 
 ## Phase 7.5 — Auth tối giản + multi-user (🟡) ✅
 
