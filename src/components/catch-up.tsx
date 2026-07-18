@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { fmtDate } from "@/lib/types";
 import type { CatchUp, ChangeItem } from "@/lib/surface/catch-up";
 

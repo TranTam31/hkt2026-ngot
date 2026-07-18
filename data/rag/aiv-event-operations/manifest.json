@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "corpus_id": "aiv-event-operations-v1",
+  "title": "AI for Vietnam - Event Operations Knowledge Corpus",
+  "language": "vi",
+  "factual_cutoff": "2026-07-18",
+  "generated_for": "OrgMemory RAG reference data",
+  "ingestion": {
+    "pipeline": "analyze -> human/review policy -> commit -> retrieve -> answer",
+    "script": "scripts/seed-aiv-event-corpus.ts",
+    "default_delay_ms": 12000,
+    "binary_artifacts_are_derivatives": true
+  },
+  "demo_users": [
+    {
+      "name": "Mai Demo",
+      "email": "mai.demo@aiv.example",
+      "role": "Event Director (synthetic)",
+      "team": "Event Operations",
+      "aliases": ["Mai", "chi Mai"],
+      "active": true
+    },
+    {
+      "name": "Nam Demo",
+      "email": "nam.demo@aiv.example",
+      "role": "Logistics Lead (synthetic)",
+      "team": "Event Operations",
+      "aliases": ["Nam"],
+      "active": true
+    },
+    {
+      "name": "Linh Demo",
+      "email": "linh.demo@aiv.example",
+      "role": "Communications Lead (synthetic)",
+      "team": "Communications",
+      "aliases": ["Linh", "chi Linh"],
+      "active": true
+    },
+    {
+      "name": "Ha Demo",
+      "email": "ha.demo@aiv.example",
+      "role": "Volunteer Lead (synthetic)",
+      "team": "Volunteer Program",
+      "aliases": ["Ha", "ban Ha"],
+      "active": true
+    },
+    {
+      "name": "Quang Demo",
+      "email": "quang.demo@aiv.example",
+      "role": "Former Partnerships Lead (synthetic)",
+      "team": "Partnerships",
+      "aliases": ["Quang", "anh Quang"],
+      "active": false
+    }
+  ],
+  "documents": [
+    {
+      "id": "aiv-fact-org-2026",
+      "title": "Hồ sơ công khai AI for Vietnam",
+      "path": "sources/factual/01-aiv-organization-and-programs.md",
+      "format": "markdown",
+      "truth_status": "factual",
+      "effective_date": "2026-07-18",
+      "event_id": null,
+      "author_email": null,
+      "team": null,
+      "expected_types": ["status", "organizational_fact"],
+      "source_urls": [
+        "https://aiforvietnam.org/about-us/",
+        "https://www.aiforvietnam.org/",
+        "https://aiforvietnam.org/conference-workshop/",
+        "https://aiforvietnam.org/volunteering/",
+        "https://aiforvietnam.org/terms-of-use/"
+      ]
+    },
+    {
+      "id": "aiv-fact-events-2025-2026",
+      "title": "Bằng chứng công khai về các chương trình và sự kiện AIV",
+      "path": "sources/factual/02-public-events-2025-2026.md",
+      "format": "markdown",
+      "truth_status": "factual",
+      "effective_date": "2026-07-18",
+      "event_id": null,
+      "author_email": null,
+      "team": null,
+      "expected_types": ["status", "program_fact", "partnership"],
+      "source_urls": [
+        "https://vic.nic.gov.vn/",
+        "https://expo.nic.gov.vn/",
+        "https://via.org.vn/AI-Day-2026-Thuc-day-nang-luc-AI-cho-Viet-Nam-trong-ky-nguyen-kinh-te-tri-tue-nhan-tao",
+        "https://baochinhphu.vn/chinh-thuc-phat-dong-olympic-tri-tue-nhan-tao-quoc-te-2027-102260717130649465.htm",
+        "https://baochinhphu.vn/xay-dung-nen-tang-ai-tai-viet-nam-voi-du-lieu-tieng-viet-ma-nguon-mo-102250314124301862.htm"
+      ]
+    },
+    {
+      "id": "aiv-hybrid-event-model",
+      "title": "Mô hình quản trị sự kiện đề xuất",
+      "path": "sources/hybrid/10-event-operating-model.md",
+      "format": "markdown",
+      "truth_status": "hybrid",
+      "effective_date": "2026-07-18",
+      "event_id": null,
+      "author_email": "mai.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["decision", "policy", "action_item"],
+      "source_urls": [
+        "https://aiforvietnam.org/about-us/",
+        "https://aiforvietnam.org/volunteering/",
+        "https://aiforvietnam.org/conference-workshop/"
+      ]
+    },
+    {
+      "id": "aiv-hybrid-event-sop",
+      "title": "SOP vòng đời sự kiện",
+      "path": "sources/hybrid/11-event-lifecycle-sop.md",
+      "format": "markdown",
+      "truth_status": "hybrid",
+      "effective_date": "2026-07-18",
+      "event_id": null,
+      "author_email": "mai.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["policy", "action_item", "risk"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-hybrid-partner-speaker-sop",
+      "title": "SOP đối tác, diễn giả và truyền thông",
+      "path": "sources/hybrid/12-partner-speaker-communications-sop.md",
+      "format": "markdown",
+      "truth_status": "hybrid",
+      "effective_date": "2026-07-18",
+      "event_id": null,
+      "author_email": "linh.demo@aiv.example",
+      "team": "Communications",
+      "expected_types": ["policy", "decision", "action_item", "risk"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-charter-2026",
+      "title": "Event charter - AIV Open Innovation Day 2026",
+      "path": "sources/synthetic/20-event-charter-open-innovation-day-2026.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-01",
+      "event_id": "AIV-OID-2026",
+      "author_email": "mai.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["decision", "status", "risk", "action_item"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-run-of-show-2026",
+      "title": "Run of show và kế hoạch địa điểm",
+      "path": "sources/synthetic/21-run-of-show-and-venue-plan.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-20",
+      "event_id": "AIV-OID-2026",
+      "author_email": "nam.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["decision", "status", "action_item", "blocker"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-volunteer-2026",
+      "title": "Sổ tay tình nguyện viên và hành trình người tham dự",
+      "path": "sources/synthetic/22-volunteer-and-attendee-operations.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-20",
+      "event_id": "AIV-OID-2026",
+      "author_email": "ha.demo@aiv.example",
+      "team": "Volunteer Program",
+      "expected_types": ["policy", "action_item", "risk"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-risk-2026",
+      "title": "Risk register, incident response và safeguarding",
+      "path": "sources/synthetic/23-risk-incident-and-safeguarding.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-20",
+      "event_id": "AIV-OID-2026",
+      "author_email": "nam.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["risk", "blocker", "decision", "policy"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-finance-2026",
+      "title": "Ngân sách, mua sắm và quyền lợi đối tác",
+      "path": "sources/synthetic/24-budget-procurement-and-sponsorship.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-20",
+      "event_id": "AIV-OID-2026",
+      "author_email": "quang.demo@aiv.example",
+      "team": "Partnerships",
+      "expected_types": ["decision", "status", "risk", "action_item"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-decisions-2026",
+      "title": "Nhật ký quyết định và lịch sử thay đổi",
+      "path": "sources/synthetic/25-decision-log-and-change-history.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-24",
+      "event_id": "AIV-OID-2026",
+      "author_email": "mai.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["decision", "blocker", "status", "supersedes"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-working-notes-2026",
+      "title": "Chat, email và meeting notes để test extraction",
+      "path": "sources/synthetic/26-working-notes-chat-email.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-08-25",
+      "event_id": "AIV-OID-2026",
+      "author_email": "linh.demo@aiv.example",
+      "team": "Communications",
+      "expected_types": ["decision", "blocker", "risk", "duplication", "action_item", "question"],
+      "source_urls": []
+    },
+    {
+      "id": "aiv-demo-retro-2026",
+      "title": "Báo cáo sau sự kiện và bài học kinh nghiệm",
+      "path": "sources/synthetic/27-post-event-retrospective.md",
+      "format": "markdown",
+      "truth_status": "synthetic",
+      "effective_date": "2026-09-05",
+      "event_id": "AIV-OID-2026",
+      "author_email": "mai.demo@aiv.example",
+      "team": "Event Operations",
+      "expected_types": ["status", "decision", "risk", "action_item"],
+      "source_urls": []
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/AIV_Event_Operations_Handbook.docx",
+      "format": "docx",
+      "rag_ingest": false,
+      "derived_from": ["sources/hybrid", "sources/synthetic"]
+    },
+    {
+      "path": "artifacts/AIV_Event_Operations_Workbook.xlsx",
+      "format": "xlsx",
+      "rag_ingest": false,
+      "derived_from": ["sources/synthetic"]
+    }
+  ]
+}

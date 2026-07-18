@@ -22,11 +22,11 @@ Giang: để mình sửa lại poster`;
 
 async function main() {
   console.log("=== #1 Lọc nhiễu ===");
-  const r1 = await analyze(D1);
+  const r1 = await analyze(D1, null);
   console.log(`  → ${r1.length} item:`, r1.map((r) => `${r.item.type}:${r.item.title}`).join(" | "));
 
   console.log("\n=== #2 Supersedes (đổi địa điểm) ===");
-  const r2 = await analyze(D2);
+  const r2 = await analyze(D2, null);
   for (const r of r2)
     console.log(`  → ${r.item.type}:${r.item.title} | verdict=${r.verdict}`);
 

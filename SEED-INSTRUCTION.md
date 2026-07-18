@@ -14,7 +14,7 @@ Hướng dẫn nạp / kiểm tra / xóa **data demo** cho hệ thống institut
 2. File `.env.local` có đủ:
    - `DATABASE_URL` — Supabase Session pooler URI.
    - `GEMINI_API_KEY` — key từ aistudio.google.com/apikey.
-3. Schema đã được tạo trên DB (nếu chưa): `npm run db:setup && npm run db:push`
+3. Schema đã được tạo trên DB (nếu chưa): `npm run db:setup && npm run db:migrate`
 4. Model đang dùng: `gemini-3.1-flash-lite` (cấu hình ở `src/lib/gemini/client.ts`).
    Nếu kịch RPD, xem mục 5 (Xử lý sự cố).
 

@@ -27,6 +27,7 @@ async function main() {
   console.log("→ Analyze text mâu thuẫn (chuyển sang vendor B)...");
   const rec = await analyze(
     "Bob: Team quyết định bỏ vendor A rồi, chuyển sang vendor B vì vendor A hay downtime quá.",
+    null,
   );
   for (const r of rec) {
     console.log(`  [${r.verdict}] ${r.item.title} — ${r.rationale}`);

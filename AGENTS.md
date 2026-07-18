@@ -191,6 +191,54 @@ Output mong đợi (ví dụ):
 - **Luôn giữ `raw_name` và `source_span`.**
 - Phân biệt blocker vs risk vs duplication (xem §6) — đừng gộp hết vào blocker.
 
+### 5.1. Preflight cho kế hoạch/cam kết (work-intent workflow)
+
+Luồng `/capture` có hai nhánh rõ nghĩa:
+
+1. **Kiểm tra kế hoạch:** proposal chỉ là ý định nháp, CHƯA phải sự thật/cam kết
+   của tổ chức nên không được ghi vào org RAG ngay.
+2. **Ghi nhận nội dung đã xảy ra:** giữ luồng extract → reconcile → human review → commit.
+
+Nhánh kế hoạch đi qua bốn bước bắt buộc:
+
+```
+PROPOSAL → EXTRACT PLAN → HYBRID IMPACT REVIEW → CONFIRM EACH FINDING → FINAL COMMIT
+```
+
+- Impact review kết hợp semantic retrieval với lát cắt có cấu trúc: blocker mở,
+  action/commitment chưa xong, decision/risk/status hiện hành; hydrate author,
+  team, item_people và item_links một bước.
+- Mọi kết luận ảnh hưởng phải có `evidence_ids` trỏ tới `knowledge_item` thật.
+  Suy luận phải ghi `grounding='inference'`; `hard_blocker` chỉ hợp lệ khi có
+  blocker unresolved làm nguồn. Không gọi kết quả là "an toàn/được duyệt" — chỉ
+  được nói "chưa thấy xung đột trong tri thức hiện có".
+- Proposal/review được ràng buộc bằng token HMAC theo user + hash proposal + expiry.
+  Client không thể tự bật bước final bằng một boolean. Mọi finding
+  `requires_resolution=true` cần disposition + note; hard blocker critical chỉ
+  chấp nhận `resolved`.
+- Chỉ sau final mới lưu: một `work_intent` giữ proposal gốc + review/resolution
+  audit, và nội dung final vẫn chạy qua `analyze()`/`commit()` chung để tạo các
+  item nghiệp vụ. Các item được nối bằng `item_links` (`derived_from`,
+  `finalized_as`, `depends_on`, `constrained_by`, `overlaps`, `affects`, ...).
+- Contract JSONB phải có `schema_version` + `workflow_id`; source proposal và
+  source final đều phải giữ nguyên văn. Draft/finalizing để `private`, chỉ chuyển
+  `work_intent` sang `org` sau khi workflow hoàn tất.
+
+### 5.2. Raw context không phải tri thức chuẩn
+
+Email/chat/file được lưu ở lane `source_document → version → source_chunk`, mặc
+định `private`; version/chunk kế thừa ACL từ document và không có quyền độc lập.
+Generic Ask chỉ đọc `knowledge_item`. Plan Review được dùng raw context của đúng
+viewer nhưng phải giữ `origin=raw_context`, `trust=unverified`; raw evidence không
+được tự tạo hard blocker, decision constraint hoặc gate bắt buộc.
+
+AI được tự động chunk/embed/extract, nhưng **không được auto-promote theo
+confidence**. Chỉ candidate user chọn mới thành knowledge org và phải có provenance
+chunk/version. Raw source gốc vẫn private; không copy surrounding text, tên/link
+document private vào citation org. Mọi query phải lọc ACL + lifecycle + expiry
+trong SQL trước khi text/vector rời DB. Quy tắc đầy đủ:
+[`docs/RAW-CONTEXT-SECURITY.md`](docs/RAW-CONTEXT-SECURITY.md).
+
 ## 6. Định nghĩa nghiệp vụ quan trọng
 
 ### Blocker

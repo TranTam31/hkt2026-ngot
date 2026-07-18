@@ -27,6 +27,12 @@ const VERDICT_META: Record<
   },
 };
 
+function formatAttribute(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
+
 export function CapturePreview({
   entry,
   selected,
@@ -95,7 +101,8 @@ export function CapturePreview({
           <div className="rounded-md bg-muted px-3 py-2 font-mono text-xs">
             {Object.entries(item.attributes).map(([k, v]) => (
               <div key={k}>
-                <span className="text-muted-foreground">{k}:</span> {String(v)}
+                <span className="text-muted-foreground">{k}:</span>{" "}
+                {formatAttribute(v)}
               </div>
             ))}
           </div>

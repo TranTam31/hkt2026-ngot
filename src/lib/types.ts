@@ -5,6 +5,10 @@ export const TYPE_COLORS: Record<string, string> = {
   risk: "bg-amber-100 text-amber-800",
   duplication: "bg-purple-100 text-purple-800",
   action_item: "bg-green-100 text-green-800",
+  commitment: "bg-emerald-100 text-emerald-800",
+  work_intent: "bg-indigo-100 text-indigo-800",
+  dependency: "bg-orange-100 text-orange-800",
+  conflict: "bg-rose-100 text-rose-800",
   question: "bg-cyan-100 text-cyan-800",
 };
 

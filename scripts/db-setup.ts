@@ -1,6 +1,6 @@
 /**
  * Bật extension pgvector trên Supabase.
- * Chạy TRƯỚC khi `npm run db:push`.
+ * Chạy TRƯỚC khi `npm run db:migrate`.
  *   npx tsx scripts/db-setup.ts
  */
 import "./_env";

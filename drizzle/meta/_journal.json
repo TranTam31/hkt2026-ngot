@@ -8,6 +8,41 @@
       "when": 1784307911178,
       "tag": "0000_fantastic_maelstrom",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1784308000000,
+      "tag": "0001_persistence_stabilization",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1784308100000,
+      "tag": "0002_secure_raw_context",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1784308200000,
+      "tag": "0003_original_source_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1784376333351,
+      "tag": "0004_raw_context_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1784376482069,
+      "tag": "0005_raw_context_constraints",
+      "breakpoints": true
     }
   ]
 }

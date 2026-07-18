@@ -9,6 +9,7 @@ import {
   extractionResultSchema,
   type ExtractedItem,
 } from "./schema";
+import { normalizeExtractedItem } from "./normalize";
 
 /**
  * Bóc tách tri thức từ raw text. Hàm DÙNG CHUNG cho mọi nguồn capture.
@@ -55,5 +56,21 @@ export async function extract(
   };
 
   const validated = extractionResultSchema.parse(normalized);
-  return validated.items;
+  const extractedAt = new Date();
+  return validated.items
+    .map((item) =>
+      normalizeExtractedItem(item, rawText, {
+        extractedAt,
+        model: CHAT_MODEL,
+      }),
+    )
+    // Citation không neo được vào input thật không được đi tiếp tới preview/
+    // commit. Hệ thống tự bỏ candidate không đủ căn cứ thay vì yêu cầu người
+    // dùng sửa trích dẫn hoặc công bố cả đoạn raw để bù cho lỗi của model.
+    .filter((item) => {
+      const reasons = item.attributes.needs_review_reasons;
+      return (
+        !Array.isArray(reasons) || !reasons.includes("source_span_not_exact")
+      );
+    });
 }

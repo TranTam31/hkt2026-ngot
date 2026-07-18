@@ -1,14 +1,65 @@
 /**
  * Verify DB kết nối + CRUD cơ bản.
- * Chạy SAU khi đã db:setup và db:push.
+ * Chạy SAU khi đã db:setup và db:migrate.
  *   npx tsx scripts/db-check.ts
  */
 import "./_env";
 import { db } from "@/lib/db";
 import { teams } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 async function main() {
+  const protections = await db.execute<{
+    rls_count: number;
+    policy_count: number;
+    trigger_count: number;
+    constraint_count: number;
+  }>(sql`
+    select
+      (select count(*)::int
+       from pg_class
+       where relname in (
+         'source_documents', 'source_document_versions',
+         'source_chunks', 'document_version_items'
+       ) and relrowsecurity) as rls_count,
+      (select count(*)::int
+       from pg_policies
+       where policyname = 'raw_context_server_only'
+         and tablename in (
+           'source_documents', 'source_document_versions',
+           'source_chunks', 'document_version_items'
+         )) as policy_count,
+      (select count(*)::int
+       from pg_trigger
+       where tgname in (
+         'source_document_versions_immutable',
+         'source_chunks_evidence_immutable'
+       ) and not tgisinternal) as trigger_count,
+      (select count(*)::int
+       from pg_constraint
+       where conname in (
+         'sd_active_retention_check',
+         'sc_active_retrieval_check',
+         'sdv_content_hash_check',
+         'sdv_version_positive_check',
+         'sdv_byte_size_check',
+         'sdv_extracted_text_check'
+       )) as constraint_count
+  `);
+  const guard = protections[0];
+  if (
+    !guard ||
+    Number(guard.rls_count) !== 4 ||
+    Number(guard.policy_count) !== 4 ||
+    Number(guard.trigger_count) !== 2 ||
+    Number(guard.constraint_count) !== 6
+  ) {
+    throw new Error(
+      "DB thiếu RLS/trigger/constraint bảo vệ raw context. Hãy chạy npm run db:migrate.",
+    );
+  }
+  console.log("raw-context guards ok");
+
   // Insert
   const [team] = await db
     .insert(teams)

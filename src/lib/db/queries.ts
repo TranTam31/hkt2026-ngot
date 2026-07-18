@@ -1,6 +1,6 @@
 import { db } from "./index";
 import { users, teams, knowledgeItem, itemPeople } from "./schema";
-import { eq, desc, sql, inArray } from "drizzle-orm";
+import { and, eq, desc, sql, inArray, or } from "drizzle-orm";
 import type { RosterEntry } from "@/lib/extraction/prompt";
 
 export type ItemRow = {
@@ -29,6 +29,10 @@ const itemSelect = {
   teamName: teams.name,
 };
 
+// During the additive rollout, `is_current` is authoritative while the legacy JSON flag
+// remains a defensive guard for databases that have not completed lineage backfill yet.
+const notLegacySuperseded = sql<boolean>`lower(coalesce(${knowledgeItem.attributes}->>'superseded', 'false')) <> 'true'`;
+
 function normalizeRows(rows: Array<Record<string, unknown>>): ItemRow[] {
   return rows.map((r) => ({
     id: r.id as string,
@@ -51,7 +55,14 @@ export async function getItemsByType(type: string, limit = 50): Promise<ItemRow[
     .from(knowledgeItem)
     .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
     .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
-    .where(eq(knowledgeItem.type, type))
+    .where(
+      and(
+        eq(knowledgeItem.type, type),
+        eq(knowledgeItem.visibility, "org"),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+      ),
+    )
     .orderBy(desc(knowledgeItem.createdAt))
     .limit(limit);
   return normalizeRows(rows);
@@ -65,7 +76,13 @@ export async function getOpenBlockers(): Promise<ItemRow[]> {
     .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
     .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
     .where(
-      sql`${knowledgeItem.type} = 'blocker' and coalesce((${knowledgeItem.attributes}->>'resolved')::boolean, false) = false`,
+      and(
+        eq(knowledgeItem.type, "blocker"),
+        eq(knowledgeItem.visibility, "org"),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+        sql<boolean>`coalesce((${knowledgeItem.attributes}->>'resolved')::boolean, false) = false`,
+      ),
     )
     .orderBy(desc(knowledgeItem.createdAt));
   return normalizeRows(rows);
@@ -76,6 +93,13 @@ export async function countByType(): Promise<Record<string, number>> {
   const rows = await db
     .select({ type: knowledgeItem.type, n: sql<number>`count(*)::int` })
     .from(knowledgeItem)
+    .where(
+      and(
+        eq(knowledgeItem.visibility, "org"),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+      ),
+    )
     .groupBy(knowledgeItem.type);
   const out: Record<string, number> = {};
   for (const r of rows) out[r.type] = Number(r.n);
@@ -90,16 +114,17 @@ export async function getRoster(): Promise<RosterEntry[]> {
       name: users.name,
       aliases: users.aliases,
       team: teams.name,
+      active: users.active,
     })
     .from(users)
-    .leftJoin(teams, eq(users.teamId, teams.id))
-    .where(eq(users.active, true));
+    .leftJoin(teams, eq(users.teamId, teams.id));
 
   return rows.map((r) => ({
     id: r.id,
     name: r.name,
     aliases: r.aliases ?? [],
     team: r.team,
+    active: r.active,
   }));
 }
 
@@ -126,7 +151,14 @@ export async function getBlockerSignals(): Promise<BlockerWithSignals[]> {
     .from(knowledgeItem)
     .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
     .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
-    .where(eq(knowledgeItem.type, "blocker"))
+    .where(
+      and(
+        eq(knowledgeItem.type, "blocker"),
+        eq(knowledgeItem.visibility, "org"),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+      ),
+    )
     .orderBy(desc(knowledgeItem.createdAt));
 
   const items = normalizeRows(rows);
@@ -185,7 +217,20 @@ export async function getItemsForUser(
     .innerJoin(knowledgeItem, eq(itemPeople.itemId, knowledgeItem.id))
     .leftJoin(users, eq(knowledgeItem.authoredBy, users.id))
     .leftJoin(teams, eq(knowledgeItem.teamId, teams.id))
-    .where(eq(itemPeople.userId, userId))
+    .where(
+      and(
+        eq(itemPeople.userId, userId),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+        or(
+          eq(knowledgeItem.visibility, "org"),
+          and(
+            eq(knowledgeItem.visibility, "private"),
+            eq(knowledgeItem.authoredBy, userId),
+          ),
+        ),
+      ),
+    )
     .orderBy(desc(knowledgeItem.createdAt))
     .limit(limit);
 
@@ -273,7 +318,14 @@ export async function getUnresolvedPeople(): Promise<UnresolvedPerson[]> {
     })
     .from(itemPeople)
     .innerJoin(knowledgeItem, eq(itemPeople.itemId, knowledgeItem.id))
-    .where(eq(itemPeople.resolved, false))
+    .where(
+      and(
+        eq(itemPeople.resolved, false),
+        eq(knowledgeItem.visibility, "org"),
+        eq(knowledgeItem.isCurrent, true),
+        notLegacySuperseded,
+      ),
+    )
     .orderBy(desc(knowledgeItem.createdAt));
 
   return rows.map((r) => ({
