@@ -27,6 +27,7 @@
     "parse:check": "tsx scripts/parse-file-check.ts",
     "test:work-intent": "node --import tsx --test tests/work-intent/*.test.ts",
     "test:ingestion": "node --import tsx --test tests/ingestion/*.test.ts",
+    "test:connectors": "node --import tsx --test tests/connectors/*.test.ts",
     "test": "node --import tsx --test tests/**/*.test.ts"
   },
   "dependencies": {
@@ -34,6 +35,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.2",
+    "googleapis": "^173.0.0",
     "lucide-react": "^1.25.0",
     "mammoth": "^1.12.0",
     "next": "16.2.10",

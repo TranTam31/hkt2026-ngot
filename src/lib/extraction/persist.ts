@@ -12,6 +12,10 @@ export type PersistOptions = {
   sourceLink?: string | null;
   // Cho phép seed đặt thời điểm tạo (mô phỏng timeline). Bỏ trống = now().
   createdAt?: Date | null;
+  // Dedup connector (Gmail...): id gốc + hash nội dung. Đặt trên item ĐẦU
+  // tiên (đại diện cho email nguồn) để chống ingest trùng.
+  externalId?: string | null;
+  contentHash?: string | null;
   // Roster để KHỚP TÊN bằng luật (không phó mặc LLM).
   // Có roster → dùng matchName() ghi đè kết quả LLM.
   roster?: RosterEntry[];
@@ -36,8 +40,12 @@ export async function persistItems(
 ): Promise<PersistedItem[]> {
   const out: PersistedItem[] = [];
 
-  for (const it of items) {
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
     const sourceText = it.source_span || it.body || it.title;
+    // Chỉ gắn externalId/contentHash cho item ĐẦU tiên (đại diện email nguồn);
+    // externalId là unique nên không thể lặp cho nhiều item cùng 1 email.
+    const isFirst = i === 0;
     // Embedding dựa trên nội dung có ý nghĩa nhất.
     const embedding = await embed(
       [it.title, it.body, sourceText].filter(Boolean).join("\n"),
@@ -57,6 +65,10 @@ export async function persistItems(
         visibility: opts.visibility ?? "org",
         embedding,
         ...(opts.createdAt ? { createdAt: opts.createdAt } : {}),
+        ...(isFirst && opts.externalId ? { externalId: opts.externalId } : {}),
+        ...(isFirst && opts.contentHash
+          ? { contentHash: opts.contentHash }
+          : {}),
       })
       .returning({ id: knowledgeItem.id });
 

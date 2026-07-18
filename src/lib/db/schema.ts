@@ -7,6 +7,7 @@ import {
   timestamp,
   vector,
   index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 // ─────────────────────────────────────────────────────────────
@@ -62,10 +63,17 @@ export const knowledgeItem = pgTable(
       .notNull()
       .defaultNow(),
     embedding: vector("embedding", { dimensions: 768 }),
+    // ── Dedup connector (Gmail/Slack/...) ──
+    // externalId: id gốc từ nguồn (vd Gmail Message-ID) → unique, chặn trùng khi sync lại.
+    // contentHash: sha256(normalize(author+ts+text)) → chặn trùng 1-1 / group copy.
+    externalId: text("external_id"),
+    contentHash: text("content_hash"),
   },
   (t) => [
     index("ki_type_idx").on(t.type),
     index("ki_team_idx").on(t.teamId),
+    uniqueIndex("ki_external_id_uq").on(t.externalId),
+    index("ki_content_hash_idx").on(t.contentHash),
     // HNSW index cho vector similarity search (cosine).
     index("ki_embedding_idx").using(
       "hnsw",
@@ -158,6 +166,69 @@ export const messages = pgTable(
   (t) => [index("msg_conv_idx").on(t.conversationId)],
 );
 
+// ──────────────────────────────────────────────────
+// Sync state — con trỏ (cursor) đồng bộ mỗi nguồn+tài khoản.
+// Gmail dùng historyId; nguồn khác có thể dùng timestamp/ts.
+// Nhờ cursor bền vững do nền tảng cấp → không sót, không lấy trùng.
+// ──────────────────────────────────────────────────
+export const syncState = pgTable(
+  "sync_state",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceType: text("source_type").notNull(), // 'gmail' | 'slack' | ...
+    account: text("account").notNull(), // địa chỉ email / workspace
+    cursor: text("cursor"), // historyId (Gmail) / ts (Slack)
+    // OAuth token (demo: lưu thô — production phải mã hoá / dùng secret store).
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    tokenExpiry: timestamp("token_expiry", { withTimezone: true }),
+    // Bộ lọc phạm vi: với Gmail = tên label được kéo (vd 'AIV').
+    filterLabel: text("filter_label"),
+    lastSyncedAt: timestamp("last_synced_at", { withTimezone: true }),
+  },
+  (t) => [
+    uniqueIndex("sync_user_source_uq").on(t.userId, t.sourceType, t.account),
+  ],
+);
+
+// ──────────────────────────────────────────────────
+// Email message — LƯU email thô sau khi connect Gmail (ý người dùng:
+// giữ "bức tranh tổng thể" làm manh mối resolve identity + audit).
+// Không phải mọi email đều thành knowledge_item; đây là kho nguồn.
+// externalId = Gmail Message-ID (unique) → chống trùng khi sync lại.
+// ──────────────────────────────────────────────────
+export const emailMessage = pgTable(
+  "email_message",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id") // user đã connect hộp thư này
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    externalId: text("external_id").notNull(), // Gmail Message-ID
+    threadId: text("thread_id"), // Gmail threadId → gộp luồng
+    fromEmail: text("from_email"),
+    fromName: text("from_name"),
+    toEmails: jsonb("to_emails").$type<string[]>().notNull().default([]),
+    subject: text("subject"),
+    bodyText: text("body_text").notNull().default(""),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    // resolvedAuthorId: user hệ thống ứng với fromEmail (null nếu chưa map).
+    resolvedAuthorId: uuid("resolved_author_id").references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("email_external_uq").on(t.externalId),
+    index("email_owner_idx").on(t.ownerId),
+    index("email_thread_idx").on(t.threadId),
+    index("email_from_idx").on(t.fromEmail),
+  ],
+);
+
 export type Team = typeof teams.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type KnowledgeItem = typeof knowledgeItem.$inferSelect;
@@ -165,3 +236,5 @@ export type ItemPerson = typeof itemPeople.$inferSelect;
 export type ItemLink = typeof itemLinks.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
+export type SyncState = typeof syncState.$inferSelect;
+export type EmailMessage = typeof emailMessage.$inferSelect;
