@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Markdown from "react-markdown";
-import { FileText } from "lucide-react";
+import { FileText, ArrowUp, Square, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -145,36 +145,90 @@ function SourceCard({ s }: { s: UISource }) {
   );
 }
 
+// Thời gian dạng ngày + giờ: "18/07 14:30".
+function fmtTimestamp(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm} ${hh}:${mi}`;
+}
+
 function Bubble({ m }: { m: UIMessage }) {
+  const ts = fmtTimestamp(m.createdAt);
   if (m.role === "user") {
     return (
-      <div className="flex justify-end">
+      <div className="flex flex-col items-end">
         <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap">
           {m.content}
         </div>
+        {ts && <span className="mt-1 px-1 text-[11px] text-muted-foreground">{ts}</span>}
       </div>
     );
   }
   return (
-    <div className="flex justify-start">
+    <div className="flex flex-col items-start">
       <div className="max-w-[85%]">
         <div className="rounded-2xl rounded-bl-sm bg-muted px-4 py-2">
-          <MarkdownBody sources={m.sources}>{m.content}</MarkdownBody>
+          {m.content ? (
+            <MarkdownBody sources={m.sources}>{m.content}</MarkdownBody>
+          ) : (
+            <TypingDots />
+          )}
+          {m.streaming && m.content && (
+            <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse bg-foreground/60 align-text-bottom" />
+          )}
         </div>
       </div>
+      {ts && !m.streaming && (
+        <span className="mt-1 px-1 text-[11px] text-muted-foreground">{ts}</span>
+      )}
     </div>
+  );
+}
+
+function TypingDots() {
+  return (
+    <span className="flex items-center gap-1 py-1" aria-label="Đang trả lời">
+      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.3s]" />
+      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60 [animation-delay:-0.15s]" />
+      <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-muted-foreground/60" />
+    </span>
   );
 }
 
 export function ChatBody(props: {
   messages: UIMessage[];
   loading: boolean;
+  streaming: boolean;
+  switching: boolean;
+  navPending: boolean;
   error: string | null;
   onScrollMount: (el: HTMLDivElement | null) => void;
   onSuggest: (q: string) => void;
+  onRetry: () => void;
 }) {
   const empty = props.messages.length === 0;
   const attach = props.onScrollMount;
+
+  // Đang chuyển/mở một hội thoại khác → phủ loading lên CẢ khung chi tiết.
+  if (props.switching || (empty && props.navPending)) {
+    return (
+      <div
+        ref={(el) => attach(el)}
+        className="flex-1 min-h-0 overflow-y-auto px-6 py-6"
+      >
+        <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
+          <Loader2 className="h-7 w-7 animate-spin" />
+          <span className="text-sm">Đang tải hội thoại…</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={(el) => attach(el)} className="flex-1 min-h-0 overflow-y-auto px-6 py-6">
       {empty ? (
@@ -207,14 +261,23 @@ export function ChatBody(props: {
           ))}
           {props.loading && (
             <div className="flex justify-start">
-              <div className="rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm text-muted-foreground">
-                Đang tra cứu bộ nhớ tổ chức…
+              <div className="flex items-center gap-2 rounded-2xl rounded-bl-sm bg-muted px-4 py-3">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                <TypingDots />
               </div>
             </div>
           )}
           {props.error && (
-            <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
-              {props.error}
+            <div className="flex flex-wrap items-center gap-3 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span className="flex-1">{props.error}</span>
+              <button
+                type="button"
+                onClick={props.onRetry}
+                className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-2.5 py-1 font-medium text-red-700 hover:bg-red-100"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Thử lại
+              </button>
             </div>
           )}
         </div>
@@ -229,8 +292,10 @@ const PLAN_PREFIX = /^(\/plan\b)([^]*)$/i;
 export function ChatComposer(props: {
   input: string;
   setInput: (v: string) => void;
-  loading: boolean;
+  busy: boolean;
+  canStop: boolean;
   onSend: () => void;
+  onStop: () => void;
   planMode: boolean;
   setPlanMode: (v: boolean) => void;
 }) {
@@ -271,7 +336,7 @@ export function ChatComposer(props: {
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
-                  props.onSend();
+                  if (!props.busy) props.onSend();
                 }
               }}
               placeholder={
@@ -279,13 +344,33 @@ export function ChatComposer(props: {
                   ? "Mô tả việc bạn định làm… (VD: cuối tuần dùng phòng lab GPU train model)"
                   : "Hỏi tiếp… hoặc gõ /plan để rà tác động kế hoạch"
               }
-              disabled={props.loading}
+              disabled={props.busy}
               className={match ? "text-transparent caret-foreground" : undefined}
             />
           </div>
-          <Button onClick={props.onSend} disabled={props.loading || !props.input.trim()}>
-            {props.loading ? "Đang gửi…" : active ? "Rà tác động" : "Gửi"}
-          </Button>
+          {props.canStop ? (
+            <Button
+              type="button"
+              onClick={props.onStop}
+              variant="secondary"
+              size="icon"
+              title="Dừng — không cần trả lời nữa"
+              aria-label="Dừng"
+            >
+              <Square className="h-4 w-4 fill-current" />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={props.onSend}
+              size="icon"
+              disabled={props.busy || !props.input.trim()}
+              title={active ? "Rà tác động" : "Gửi"}
+              aria-label={active ? "Rà tác động" : "Gửi"}
+            >
+              <ArrowUp className="h-4 w-4" />
+            </Button>
+          )}
         </div>
       </div>
     </div>

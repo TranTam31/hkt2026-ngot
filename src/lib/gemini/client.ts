@@ -1,5 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
-import type { GenerateContentParameters, GenerateContentResponse } from "@google/genai";
+import type {
+  GenerateContentParameters,
+  GenerateContentResponse,
+} from "@google/genai";
 
 const apiKey = process.env.GEMINI_API_KEY;
 
@@ -51,6 +54,28 @@ export async function generateWithRetry(
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       return await ai.models.generateContent(params);
+    } catch (err) {
+      lastErr = err;
+      if (!isRateLimit(err) || attempt === MAX_RETRIES) break;
+      const delay = parseRetryDelayMs(err) ?? DEFAULT_DELAY_MS;
+      await sleep(delay);
+    }
+  }
+  throw lastErr;
+}
+
+/**
+ * Như generateWithRetry nhưng TRẢ VỀ STREAM token dần. Retry 429 chỉ áp dụng cho
+ * bước MỞ stream (trước khi token đầu tiên về); một khi đã stream thì không
+ * retry giữa chừng. Trả về async iterator của các chunk.
+ */
+export async function generateStreamWithRetry(
+  params: GenerateContentParameters,
+): Promise<AsyncGenerator<GenerateContentResponse>> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      return await ai.models.generateContentStream(params);
     } catch (err) {
       lastErr = err;
       if (!isRateLimit(err) || attempt === MAX_RETRIES) break;

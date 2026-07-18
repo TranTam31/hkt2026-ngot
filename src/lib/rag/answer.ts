@@ -1,4 +1,8 @@
-import { CHAT_MODEL, generateWithRetry } from "@/lib/gemini/client";
+import {
+  CHAT_MODEL,
+  generateWithRetry,
+  generateStreamWithRetry,
+} from "@/lib/gemini/client";
 import { retrieve, type RetrievedChunk } from "./retrieve";
 
 export type AnswerResult = {
@@ -55,21 +59,28 @@ async function rewriteQuestion(
   history: ChatTurn[],
 ): Promise<string> {
   if (history.length === 0) return question;
-  const convo = history
-    .slice(-6)
-    .map((t) => `${t.role === "user" ? "Người dùng" : "Trợ lý"}: ${t.content}`)
-    .join("\n");
-  const prompt = `Dựa vào lịch sử hội thoại, viết lại CÂU HỎI MỚI thành một câu
-hỏi ĐỘC LẬP, đầy đủ ngữ cảnh, để có thể tìm kiếm mà không cần đọc lịch sử.
-Giữ nguyên ngôn ngữ (tiếng Việt). CHỈ trả về câu hỏi đã viết lại, không thêm gì.
-Nếu câu hỏi mới đã đầy đủ ngữ cảnh, trả về y nguyên.
+  // CHỈ dùng các lượt NGƯỜI DÙNG làm ngữ cảnh viết lại. Câu trả lời cũ của trợ
+  // lý CỐ TÌNH bị loại: nếu ngày 1 trợ lý bảo "không tìm thấy", ta không muốn câu
+  // đó làm lệch/thu hẹp query khi ngày 2 hỏi lại (lúc data đã được thêm vào kho).
+  const userTurns = history.filter((t) => t.role === "user").slice(-5);
+  if (userTurns.length === 0) return question;
+  const convo = userTurns.map((t) => `- ${t.content}`).join("\n");
+  const prompt = `Nhiệm vụ: viết lại CÂU HỎI MỚI thành một câu truy vấn tìm kiếm
+ĐỘC LẬP, đầy đủ ngữ cảnh (thay đại từ / từ chỉ định bằng chủ đề, tên riêng cụ thể).
+Giữ nguyên ngôn ngữ (tiếng Việt). CHỈ trả về câu đã viết lại, không thêm gì.
 
-LỊCH SỬ:
+RÀNG BUỘC QUAN TRỌNG:
+- CHỈ dùng danh sách câu hỏi trước để lấy CHỦ ĐỀ đang nói tới. TUYỆT ĐỐI KHÔNG
+  giả định kết quả/câu trả lời trước đó (đừng thêm "không tìm thấy", đừng thu hẹp
+  phạm vi dựa trên việc trước đây đã trả lời được hay chưa).
+- Nếu CÂU HỎI MỚI đã đủ ngữ cảnh, trả về y nguyên.
+
+CÁC CÂU HỎI TRƯỚC (chỉ để hiểu chủ đề):
 ${convo}
 
 CÂU HỎI MỚI: ${question}
 
-CÂU HỎI ĐỘC LẬP:`;
+CÂU TRUY VẤN ĐỘC LẬP:`;
   try {
     const res = await generateWithRetry({ model: CHAT_MODEL, contents: prompt });
     const rewritten = (res.text ?? "").trim();
@@ -83,27 +94,28 @@ function buildHistoryBlock(history: ChatTurn[]): string {
   if (history.length === 0) return "";
   const convo = history
     .slice(-6)
-    .map((t) => `${t.role === "user" ? "Người dùng" : "Trợ lý"}: ${t.content}`)
+    .map((t) => {
+      if (t.role === "user") return `Người dùng: ${t.content}`;
+      // Câu trả lời cũ dạng "không tìm thấy" bị thay bằng ghi chú trung tính — không
+      // tái bơm khẳng định lỗi thời (kho có thể đã có data mới cho lần hỏi này).
+      if (t.content.includes(NOT_FOUND)) {
+        return `Trợ lý: (lần trước chưa có dữ liệu để trả lời — hãy đánh giá lại theo CÁC NGUỒN hiện tại)`;
+      }
+      return `Trợ lý: ${t.content}`;
+    })
     .join("\n");
-  return `\nLỊCH SỬ HỘI THOẠI (để hiểu ngữ cảnh câu hỏi):\n${convo}\n`;
+  return `\nLỊCH SỬ HỘI THOẠI (chỉ để hiểu ngữ cảnh câu hỏi, KHÔNG phải nguồn sự thật):\n${convo}\n`;
 }
 
-export async function answer(
+function buildAnswerPrompt(
   question: string,
-  history: ChatTurn[] = [],
-): Promise<AnswerResult> {
-  // Câu hỏi nối tiếp → viết lại thành câu độc lập để embed/tìm kiếm đúng.
-  const searchQuery = await rewriteQuestion(question, history);
-  const chunks = await retrieve(searchQuery, 6);
-
-  if (chunks.length === 0) {
-    return { answer: NOT_FOUND, sources: [], found: false };
-  }
-
+  chunks: RetrievedChunk[],
+  history: ChatTurn[],
+): string {
   const context = buildContext(chunks);
   const historyBlock = buildHistoryBlock(history);
 
-  const prompt = `Bạn là trợ lý BỘ NHỚ TỔ CHỨC. Vai trò của bạn: trả lời về NỘI DUNG
+  return `Bạn là trợ lý BỘ NHỚ TỔ CHỨC. Vai trò của bạn: trả lời về NỘI DUNG
 tri thức tổ chức (tiến độ dự án, blocker, quyết định, ai phụ trách việc gì...)
 dựa trên CÁC NGUỒN cho sẵn. TUYỆT ĐỐI KHÔNG bịa thông tin ngoài nguồn.
 
@@ -114,8 +126,18 @@ QUY TẮC TRẢ LỜI:
    dạng [Nguồn N] ngay sau ý dùng nguồn đó.
 3. Nếu người đóng góp đã rời tổ chức, nêu rõ điều đó (VD: "theo Alice, đã rời tổ chức").
 4. Không thêm thông tin ngoài nguồn.
-5. Dùng LỊCH SỬ HỘI THOẠI (nếu có) chỉ để hiểu câu hỏi đang nói về gì; nội dung
+5. Dùng LỊCH SỬ HỘI THOẠI (nếu có) CHỈ để hiểu câu hỏi đang nói về gì; nội dung
    trả lời vẫn phải căn cứ trên CÁC NGUỒN.
+
+QUY TẮC NGUỒN LÀ SỰ THẬT HIỆN TẠI (rất quan trọng — kho tri thức được cập nhật liên tục):
+5a. CÁC NGUỒN bên dưới là trạng thái MỚI NHẤT của kho, vừa được tra cứu cho chính
+    câu hỏi này. Chúng luôn đúng hơn bất kỳ câu trả lời nào trong LỊCH SỬ.
+5b. Nếu trước đây (trong lịch sử) bạn đã trả lời "không tìm thấy" hoặc trả lời
+    khác, NHƯNG bây giờ CÁC NGUỒN đã có thông tin → HÃY TRẢ LỜI THEO NGUỒN MỚI.
+    Kho tri thức có thể đã được bổ sung dữ liệu giữa hai lần hỏi. Có thể nói ngắn
+    rằng thông tin đã được cập nhật (VD: "Cập nhật mới: ...").
+5c. TUYỆT ĐỐI không lặp lại "không tìm thấy" chỉ vì lịch sử từng nói vậy, khi CÁC
+    NGUỒN hiện tại thực sự trả lời được câu hỏi.
 
 QUY TẮC PHẢN BIỆN & HỎI LẠI (rất quan trọng):
 6. "[Nguồn N]" chỉ là nhãn trích dẫn TẠM cho riêng MỘT câu trả lời — KHÔNG phải
@@ -140,26 +162,70 @@ ${context}
 CÂU HỎI: ${question}
 
 TRẢ LỜI:`;
+}
 
-  const result = await generateWithRetry({
-    model: CHAT_MODEL,
-    contents: prompt,
-  });
-  const text = (result.text ?? "").trim();
+/**
+ * Quyết định sources đính kèm từ text đã sinh (dùng chung cho cả stream & non-stream).
+ * - Text rỗng / "không tìm thấy" → found=false, không nguồn.
+ * - Không có [Nguồn N] (câu hỏi lại/phản biện) → found=true nhưng không nguồn.
+ * - Có trích dẫn → đính toàn bộ chunks (giữ nguyên chỉ số cho pill).
+ */
+function resolveSources(
+  text: string,
+  chunks: RetrievedChunk[],
+): AnswerResult {
+  const trimmed = text.trim();
+  const found = !trimmed.includes(NOT_FOUND) && trimmed.length > 0;
+  if (!found) return { answer: trimmed || NOT_FOUND, sources: [], found: false };
+  const hasCitation = /\[Nguồn\s*\d+\]/i.test(trimmed);
+  if (!hasCitation) return { answer: trimmed, sources: [], found: true };
+  return { answer: trimmed, sources: chunks, found: true };
+}
 
-  const found = !text.includes(NOT_FOUND) && text.length > 0;
-  if (!found) {
-    return { answer: text || NOT_FOUND, sources: [], found: false };
+export async function answer(
+  question: string,
+  history: ChatTurn[] = [],
+): Promise<AnswerResult> {
+  // Câu hỏi nối tiếp → viết lại thành câu độc lập để embed/tìm kiếm đúng.
+  const searchQuery = await rewriteQuestion(question, history);
+  const chunks = await retrieve(searchQuery, 6);
+  if (chunks.length === 0) {
+    return { answer: NOT_FOUND, sources: [], found: false };
   }
+  const prompt = buildAnswerPrompt(question, chunks, history);
+  const result = await generateWithRetry({ model: CHAT_MODEL, contents: prompt });
+  return resolveSources(result.text ?? "", chunks);
+}
 
-  // Câu trả lời dạng PHẢN BIỆN/HỎI LẠI không trích [Nguồn N] nào → không
-  // đính kèm nguồn (đây không phải câu trả lời tri thức).
-  const hasCitation = /\[Nguồn\s*\d+\]/i.test(text);
-  if (!hasCitation) {
-    return { answer: text, sources: [], found: true };
+export type StreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; result: AnswerResult };
+
+/**
+ * Phiên bản STREAM của answer: yield từng đoạn text, kết thúc bằng sự kiện "done"
+ * chứa AnswerResult đầy đủ (để route lưu DB + client gắn sources).
+ */
+export async function* answerStream(
+  question: string,
+  history: ChatTurn[] = [],
+): AsyncGenerator<StreamEvent> {
+  const searchQuery = await rewriteQuestion(question, history);
+  const chunks = await retrieve(searchQuery, 6);
+  if (chunks.length === 0) {
+    yield { type: "delta", text: NOT_FOUND };
+    yield { type: "done", result: { answer: NOT_FOUND, sources: [], found: false } };
+    return;
   }
+  const prompt = buildAnswerPrompt(question, chunks, history);
+  const stream = await generateStreamWithRetry({ model: CHAT_MODEL, contents: prompt });
 
-  // Trả về TOÀN BỘ chunks, GIỮ NGUYÊN chỉ số: [Nguồn N] trong câu trả lời
-  // map đúng vào sources[N-1]. UI sẽ biến mỗi [Nguồn N] thành pill bấm được.
-  return { answer: text, sources: chunks, found: true };
+  let full = "";
+  for await (const chunk of stream) {
+    const piece = chunk.text ?? "";
+    if (piece) {
+      full += piece;
+      yield { type: "delta", text: piece };
+    }
+  }
+  yield { type: "done", result: resolveSources(full, chunks) };
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CapturePreview } from "@/components/capture-preview";
@@ -111,6 +113,13 @@ export function CaptureForm({
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-12">
+      <Link
+        href="/ask"
+        className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Về trợ lý
+      </Link>
       <h1 className="text-2xl font-bold tracking-tight">Capture</h1>
       <p className="text-muted-foreground mt-1">
         Dán đoạn chat/notes — hệ thống bóc tri thức, đối chiếu với kho hiện có,

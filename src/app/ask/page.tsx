@@ -34,6 +34,7 @@ export default async function AskPage({
         content: m.content,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         sources: (m.sources as any[]) ?? [],
+        createdAt: m.createdAt,
       }));
     }
   }
