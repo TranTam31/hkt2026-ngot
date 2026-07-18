@@ -31,9 +31,9 @@ export default async function RootLayout({
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="h-full flex flex-col overflow-hidden">
         <Nav user={user} />
-        <div className="flex-1">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
       </body>
     </html>
   );

@@ -1,0 +1,251 @@
+"use client";
+
+import * as React from "react";
+import Markdown from "react-markdown";
+import { FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import type { UIMessage, UISource } from "./chat-ui";
+
+const SUGGESTED = [
+  "Tiến độ dự án tới đâu rồi?",
+  "Có blocker nào đang tồn tại không?",
+];
+
+// Placeholder KHÔNG phải link (tránh react-markdown tạo <a href> gây navigation):
+// [Nguồn N] → ‹‹N›› — token hiếm gặp, sau đó tách thủ công thành pill.
+// HỖ trợ cả dạng GỘP: [Nguồn 3, Nguồn 4] hoặc [Nguồn 3, 4] → nhiều token liền nhau.
+function markCitations(text: string): string {
+  // Bắt nguyên khối [ ... Nguồn ... ] rồi rút mọi số bên trong.
+  return text.replace(/\[\s*Nguồn[^\]]*\]/gi, (block) => {
+    const nums = block.match(/\d+/g);
+    if (!nums) return block;
+    return nums.map((n) => `‹‹${n}››`).join("");
+  });
+}
+
+// Thành phần text có thể chứa token ‹‹N›› → render xen kẽ text + pill.
+function renderWithPills(
+  text: string,
+  sources: UISource[],
+): React.ReactNode[] {
+  const parts = text.split(/(‹‹\d+››)/g);
+  return parts.map((part, i) => {
+    const m = /^‹‹(\d+)››$/.exec(part);
+    if (m) {
+      const idx = parseInt(m[1], 10) - 1;
+      const src = sources[idx];
+      if (src) return <CitationPill key={i} source={src} />;
+      return null; // nguồn không tồn tại → bỏ token
+    }
+    return part;
+  });
+}
+
+// Render markdown gọn; mỗi [Nguồn N] thành pill (không số) → Dialog nguồn.
+function MarkdownBody({
+  children,
+  sources,
+}: {
+  children: string;
+  sources: UISource[];
+}) {
+  return (
+    <div className="space-y-2 text-sm leading-relaxed [&_code]:rounded [&_code]:bg-black/10 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs [&_h1]:font-semibold [&_h2]:font-semibold [&_h3]:font-semibold [&_li]:ml-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-0 [&_strong]:font-semibold [&_ul]:list-disc [&_ul]:pl-5">
+      <Markdown
+        components={{
+          // Xen pill vào mọi text node (text nằm trong p, li, strong...).
+          p: ({ children }) => <p>{childrenWithPills(children, sources)}</p>,
+          li: ({ children }) => <li>{childrenWithPills(children, sources)}</li>,
+        }}
+      >
+        {markCitations(children)}
+      </Markdown>
+    </div>
+  );
+}
+
+// Duyệt children của một node, thay token ‹‹N›› trong các chuỗi bằng pill.
+function childrenWithPills(
+  children: React.ReactNode,
+  sources: UISource[],
+): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (typeof child === "string") return renderWithPills(child, sources);
+    return child;
+  });
+}
+
+// Pill trích dẫn (KHÔNG hiện số): bấm mở Dialog hiển đúng nguồn đó.
+function CitationPill({ source }: { source: UISource }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button
+          type="button"
+          title={`Nguồn: ${source.title}`}
+          className="mx-0.5 inline-flex h-[18px] w-[18px] items-center justify-center rounded-full bg-primary/15 align-text-bottom text-primary transition hover:bg-primary hover:text-primary-foreground"
+        >
+          <FileText className="h-2.5 w-2.5" />
+          <span className="sr-only">Xem nguồn: {source.title}</span>
+        </button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Nguồn trích dẫn</DialogTitle>
+        </DialogHeader>
+        <SourceCard s={source} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function fmtDate(iso: string): string {
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("vi-VN", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
+
+function SourceCard({ s }: { s: UISource }) {
+  return (
+    <div className="rounded-md border bg-background p-3 text-sm">
+      <div className="mb-1 flex flex-wrap items-center gap-2">
+        <Badge variant="secondary">{s.type}</Badge>
+        <span className="font-medium">{s.title}</span>
+      </div>
+      <p className="border-l-2 pl-3 text-xs italic text-muted-foreground">
+        {s.sourceText}
+      </p>
+      <div className="mt-1 text-xs text-muted-foreground">
+        {s.authorName ? (
+          <>
+            Đóng góp bởi <span className="font-medium">{s.authorName}</span>
+            {s.authorActive === false && (
+              <span className="ml-1 text-amber-700">(đã rời tổ chức)</span>
+            )}
+          </>
+        ) : (
+          "Người đóng góp: không rõ"
+        )}
+        {fmtDate(s.createdAt) && <span className="ml-2">· {fmtDate(s.createdAt)}</span>}
+      </div>
+    </div>
+  );
+}
+
+function Bubble({ m }: { m: UIMessage }) {
+  if (m.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[80%] rounded-2xl rounded-br-sm bg-primary px-4 py-2 text-sm text-primary-foreground whitespace-pre-wrap">
+          {m.content}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex justify-start">
+      <div className="max-w-[85%]">
+        <div className="rounded-2xl rounded-bl-sm bg-muted px-4 py-2">
+          <MarkdownBody sources={m.sources}>{m.content}</MarkdownBody>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ChatBody(props: {
+  messages: UIMessage[];
+  loading: boolean;
+  error: string | null;
+  onScrollMount: (el: HTMLDivElement | null) => void;
+  onSuggest: (q: string) => void;
+}) {
+  const empty = props.messages.length === 0;
+  const attach = props.onScrollMount;
+  return (
+    <div ref={(el) => attach(el)} className="flex-1 min-h-0 overflow-y-auto px-6 py-6">
+      {empty ? (
+        <div className="mx-auto mt-16 max-w-lg text-center">
+          <h1 className="text-2xl font-bold tracking-tight">
+            Hỏi bộ nhớ tổ chức
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Hỏi bằng tiếng Việt tự nhiên. Trả lời luôn kèm nguồn gốc, và nhớ ngữ
+            cảnh qua nhiều lượt.
+          </p>
+          <div className="mt-6 flex flex-col gap-2">
+            {SUGGESTED.map((s) => (
+              <button
+                key={s}
+                onClick={() => props.onSuggest(s)}
+                className="rounded-lg border px-4 py-2 text-sm text-muted-foreground hover:bg-muted"
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="mx-auto max-w-3xl space-y-6">
+          {props.messages.map((m) => (
+            <Bubble key={m.id} m={m} />
+          ))}
+          {props.loading && (
+            <div className="flex justify-start">
+              <div className="rounded-2xl rounded-bl-sm bg-muted px-4 py-2 text-sm text-muted-foreground">
+                Đang tra cứu bộ nhớ tổ chức…
+              </div>
+            </div>
+          )}
+          {props.error && (
+            <div className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">
+              {props.error}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function ChatComposer(props: {
+  input: string;
+  setInput: (v: string) => void;
+  loading: boolean;
+  onSend: () => void;
+}) {
+  return (
+    <div className="border-t bg-background px-6 py-4">
+      <div className="mx-auto flex max-w-3xl gap-2">
+        <Input
+          value={props.input}
+          onChange={(e) => props.setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              props.onSend();
+            }
+          }}
+          placeholder="Hỏi tiếp… (VD: còn ai lo phần đó?)"
+          disabled={props.loading}
+        />
+        <Button onClick={props.onSend} disabled={props.loading || !props.input.trim()}>
+          {props.loading ? "Đang gửi…" : "Gửi"}
+        </Button>
+      </div>
+    </div>
+  );
+}

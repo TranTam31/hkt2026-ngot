@@ -122,8 +122,54 @@ export const itemLinks = pgTable(
   (t) => [index("il_from_idx").on(t.fromId)],
 );
 
+// ──────────────────────────────────────────────────
+// Conversations — phiên hỏi đáp nhiều lượt (chat) của một user.
+// title: lấy từ câu hỏi đầu tiên. updatedAt: để sắp xếp sidebar.
+// ──────────────────────────────────────────────────
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    title: text("title").notNull().default("Hội thoại mới"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("conv_user_idx").on(t.userId)],
+);
+
+// ──────────────────────────────────────────────────
+// Messages — từng lượt trong một conversation.
+// role: 'user' | 'assistant'. sources: snapshot nguồn RAG (jsonb) cho câu trả lời.
+// ──────────────────────────────────────────────────
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    role: text("role").notNull(), // 'user' | 'assistant'
+    content: text("content").notNull(),
+    // Nguồn RAG kèm theo câu trả lời của assistant (RetrievedChunk[] rút gọn).
+    sources: jsonb("sources").$type<unknown[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("msg_conv_idx").on(t.conversationId)],
+);
+
 export type Team = typeof teams.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type KnowledgeItem = typeof knowledgeItem.$inferSelect;
 export type ItemPerson = typeof itemPeople.$inferSelect;
 export type ItemLink = typeof itemLinks.$inferSelect;
+export type Conversation = typeof conversations.$inferSelect;
+export type Message = typeof messages.$inferSelect;
