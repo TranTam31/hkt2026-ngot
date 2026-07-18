@@ -10,6 +10,7 @@ import {
   renameConversation,
 } from "@/lib/db/chat";
 import { answer, type ChatTurn } from "@/lib/rag/answer";
+import { reviewPlanAsChat } from "@/lib/work-intent/review-as-chat";
 import { revalidatePath } from "next/cache";
 
 export type SendResult = {
@@ -29,12 +30,19 @@ export type SendResult = {
 export async function sendMessageAction(params: {
   conversationId: string | null;
   question: string;
+  plan?: boolean;
 }): Promise<SendResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, error: "Chưa đăng nhập." };
 
   const question = params.question.trim();
   if (!question) return { ok: false, error: "Câu hỏi trống." };
+
+  // Chế độ /plan: bật qua toggle HOẶC gõ "/plan" đầu câu. Gỡ prefix để lấy
+  // nội dung kế hoạch thực sự (nhưng vẫn lưu nguyên câu user để hiển thị).
+  const planPrefix = /^\/plan\b\s*/i;
+  const planMode = Boolean(params.plan) || planPrefix.test(question);
+  const proposal = question.replace(planPrefix, "").trim();
 
   try {
     // Xác định / tạo hội thoại.
@@ -50,11 +58,13 @@ export async function sendMessageAction(params: {
       convId = await createConversation(user.id, question);
     }
 
-    // Lưu câu hỏi của user trước.
+    // Lưu câu hỏi của user trước (giữ nguyên, kể cả prefix /plan nếu có).
     await addMessage({ conversationId: convId, role: "user", content: question });
 
-    // Chạy RAG đa lượt (history KHÔNG gồm câu vừa hỏi).
-    const result = await answer(question, history);
+    // Nhánh /plan: rà tác động sâu; ngược lại: RAG hỏi-đáp đa lượt.
+    const result = planMode
+      ? await reviewPlanAsChat(proposal || question, user)
+      : await answer(question, history);
 
     // Lưu câu trả lời + snapshot nguồn.
     await addMessage({

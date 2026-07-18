@@ -1,14 +1,7 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { logoutAction } from "@/lib/auth/actions";
 import type { CurrentUser } from "@/lib/auth/session";
-
-const LINKS = [
-  { href: "/capture", label: "Capture" },
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/decisions", label: "Quyết định" },
-  { href: "/plan", label: "Rà tác động" },
-  { href: "/ask", label: "Hỏi đáp" },
-];
 
 export function Nav({ user }: { user: CurrentUser | null }) {
   // Chưa đăng nhập → không hiện nav (trang login/register tự đứng riêng).
@@ -16,21 +9,21 @@ export function Nav({ user }: { user: CurrentUser | null }) {
 
   return (
     <header className="border-b">
-      <nav className="mx-auto flex max-w-5xl items-center gap-1 px-6 py-3 text-sm">
-        <Link href="/dashboard" className="mr-4 font-semibold">
+      <nav className="mx-auto flex max-w-6xl items-center gap-3 px-6 py-3 text-sm">
+        <Link href="/ask" className="font-semibold">
           Work Pulse
         </Link>
-        {LINKS.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            {l.label}
-          </Link>
-        ))}
 
         <div className="ml-auto flex items-center gap-3">
+          {/* Capture là tính năng phụ → chỉ là 1 nút bên phải, cạnh thông tin user. */}
+          <Link
+            href="/capture"
+            className="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Plus className="h-4 w-4" />
+            Thêm dữ liệu
+          </Link>
+
           <span className="text-muted-foreground text-xs">
             <span className="font-medium text-foreground">{user.name}</span>
             {user.teamName && <span> · {user.teamName}</span>}

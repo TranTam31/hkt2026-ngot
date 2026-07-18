@@ -18,10 +18,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Đã đăng nhập mà vào /login hoặc /register → về dashboard.
+  // Đã đăng nhập mà vào /login hoặc /register → về trang chat (/ask).
   if (hasSession && isPublic) {
     const url = req.nextUrl.clone();
-    url.pathname = "/dashboard";
+    url.pathname = "/ask";
     return NextResponse.redirect(url);
   }
 

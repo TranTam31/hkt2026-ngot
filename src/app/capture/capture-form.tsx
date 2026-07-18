@@ -189,8 +189,8 @@ export function CaptureForm({
         {savedMsg && (
           <div className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-700">
             {savedMsg}{" "}
-            <a href="/dashboard" className="underline">
-              Xem dashboard
+            <a href="/ask" className="underline">
+              Về trợ lý
             </a>
           </div>
         )}

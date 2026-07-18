@@ -47,7 +47,7 @@ export async function registerAction(
     .returning({ id: users.id });
 
   await setSession(row.id);
-  redirect("/dashboard");
+  redirect("/ask");
 }
 
 /** Đăng nhập: khớp username + password (plaintext). */
@@ -73,7 +73,7 @@ export async function loginAction(
   }
 
   await setSession(row.id);
-  redirect("/dashboard");
+  redirect("/ask");
 }
 
 /** Đăng xuất. */

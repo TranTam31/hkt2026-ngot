@@ -184,7 +184,9 @@ export function ChatBody(props: {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Hỏi bằng tiếng Việt tự nhiên. Trả lời luôn kèm nguồn gốc, và nhớ ngữ
-            cảnh qua nhiều lượt.
+            cảnh qua nhiều lượt. Bật <span className="font-medium text-primary">Plan</span>{" "}
+            (hoặc gõ <span className="font-medium text-primary">/plan</span>) để rà tác
+            động một kế hoạch trước khi chốt.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             {SUGGESTED.map((s) => (
@@ -221,31 +223,106 @@ export function ChatBody(props: {
   );
 }
 
+// Tách prefix "/plan" đầu câu để tô màu riêng (dấu hiệu đang dùng instruction rà tác động).
+const PLAN_PREFIX = /^(\/plan\b)([^]*)$/i;
+
 export function ChatComposer(props: {
   input: string;
   setInput: (v: string) => void;
   loading: boolean;
   onSend: () => void;
+  planMode: boolean;
+  setPlanMode: (v: boolean) => void;
 }) {
+  const match = PLAN_PREFIX.exec(props.input);
+  const active = props.planMode || Boolean(match);
+
   return (
     <div className="border-t bg-background px-6 py-4">
-      <div className="mx-auto flex max-w-3xl gap-2">
-        <Input
-          value={props.input}
-          onChange={(e) => props.setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              props.onSend();
-            }
-          }}
-          placeholder="Hỏi tiếp… (VD: còn ai lo phần đó?)"
-          disabled={props.loading}
-        />
-        <Button onClick={props.onSend} disabled={props.loading || !props.input.trim()}>
-          {props.loading ? "Đang gửi…" : "Gửi"}
-        </Button>
+      <div className="mx-auto max-w-3xl space-y-2">
+        <div className="flex items-center gap-2">
+          <PlanToggle checked={props.planMode} onChange={props.setPlanMode} />
+          {active && (
+            <span className="text-xs text-muted-foreground">
+              Chế độ rà tác động: phân tích sâu kế hoạch, đối chiếu blocker / quyết
+              định / việc của người khác.
+            </span>
+          )}
+        </div>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            {/* Lớp đệ tô màu prefix /plan — căn khớp hoàn toàn với input trong suốt. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre rounded-md border border-transparent px-3 text-base md:text-sm"
+            >
+              {match ? (
+                <>
+                  <span className="font-semibold text-primary">{match[1]}</span>
+                  <span>{match[2]}</span>
+                </>
+              ) : (
+                <span className="invisible">{props.input}</span>
+              )}
+            </div>
+            <Input
+              value={props.input}
+              onChange={(e) => props.setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  props.onSend();
+                }
+              }}
+              placeholder={
+                active
+                  ? "Mô tả việc bạn định làm… (VD: cuối tuần dùng phòng lab GPU train model)"
+                  : "Hỏi tiếp… hoặc gõ /plan để rà tác động kế hoạch"
+              }
+              disabled={props.loading}
+              className={match ? "text-transparent caret-foreground" : undefined}
+            />
+          </div>
+          <Button onClick={props.onSend} disabled={props.loading || !props.input.trim()}>
+            {props.loading ? "Đang gửi…" : active ? "Rà tác động" : "Gửi"}
+          </Button>
+        </div>
       </div>
     </div>
+  );
+}
+
+function PlanToggle({
+  checked,
+  onChange,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+        checked
+          ? "border-primary bg-primary/10 text-primary"
+          : "border-input text-muted-foreground hover:bg-muted"
+      }`}
+    >
+      <span
+        className={`relative h-3.5 w-6 rounded-full transition ${
+          checked ? "bg-primary" : "bg-muted-foreground/40"
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all ${
+            checked ? "left-3" : "left-0.5"
+          }`}
+        />
+      </span>
+      Plan
+    </button>
   );
 }

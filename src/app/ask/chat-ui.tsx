@@ -41,6 +41,7 @@ export function ChatUI(props: {
   const router = useRouter();
   const [messages, setMessages] = useState<UIMessage[]>(props.initialMessages);
   const [input, setInput] = useState("");
+  const [planMode, setPlanMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -71,6 +72,8 @@ export function ChatUI(props: {
   async function send(q?: string) {
     const question = (q ?? input).trim();
     if (!question || loading) return;
+    // Toggle plan HOẶC gõ "/plan" đầu câu đều kích hoạt chế độ rà tác động.
+    const usePlan = planMode || /^\/plan\b/i.test(question);
     setInput("");
     setError(null);
     setLoading(true);
@@ -85,6 +88,7 @@ export function ChatUI(props: {
     const res = await sendMessageAction({
       conversationId: props.activeId,
       question,
+      plan: usePlan,
     });
 
     setLoading(false);
@@ -218,6 +222,8 @@ export function ChatUI(props: {
           setInput={setInput}
           loading={loading}
           onSend={() => send()}
+          planMode={planMode}
+          setPlanMode={setPlanMode}
         />
       </section>
     </div>
