@@ -13,6 +13,9 @@ export type RetrievedChunk = {
   authorName: string | null;
   authorActive: boolean | null;
   distance: number;
+  // Nhãn hiển thị thêm cho ngữ cảnh ÉP BUỘC (không qua semantic search),
+  // vd "🎯 Việc được giao cho bạn", "📅 Milestone dự án". Xem answer.ts.
+  tag?: string;
 };
 
 /**

@@ -8,7 +8,7 @@
  */
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { emailMessage, knowledgeItem, syncState, users } from "@/lib/db/schema";
+import { knowledgeItem, syncState, users } from "@/lib/db/schema";
 import { extract } from "@/lib/extraction/extract";
 import type { ExtractedItem } from "@/lib/extraction/schema";
 import type { RosterEntry } from "@/lib/extraction/prompt";
@@ -91,10 +91,8 @@ export async function runGmailSync(userId: string): Promise<SyncOutcome> {
   // 2) Bỏ những cái đã có trong DB (externalId đã ingest lần trước).
   const fresh = await filterNewByDb(deduped);
 
-  // 3) Lưu email thô (kho nguồn) + resolve tác giả.
-  await saveRawEmails(userId, fresh, roster);
-
-  // 4) Extract từng event → đề xuất.
+  // 3) Extract từng event → đề xuất. (KHÔNG lưu mail thô — chỉ giữ tri
+  //    thức bóc được; provenance nằm trong knowledge_item.source_link/external_id.)
   const rosterEntries = toRosterEntries(roster);
   const proposals: Proposal[] = [];
   for (const ev of fresh) {
@@ -195,49 +193,22 @@ async function loadState(userId: string) {
   return row ?? null;
 }
 
-/** Loại các event có externalId ĐÃ tồn tại trong knowledge_item hoặc email_message. */
+/** Loại các event có externalId ĐÃ tồn tại trong knowledge_item. */
 async function filterNewByDb(events: FreshEvent[]): Promise<FreshEvent[]> {
   const ids = events.map((e) => e.externalId).filter(Boolean);
   if (ids.length === 0) return events;
 
+  // Chỉ cần kiểm tra external_id đã có trong knowledge_item (nơi tri thức từ
+  // email được lưu). Email không sinh tri thức thì không cần theo dõi — cursor
+  // theo thời gian đã tránh lấy lại.
   const inKnowledge = await db
     .select({ externalId: knowledgeItem.externalId })
     .from(knowledgeItem)
     .where(inArray(knowledgeItem.externalId, ids));
-  const inEmail = await db
-    .select({ externalId: emailMessage.externalId })
-    .from(emailMessage)
-    .where(inArray(emailMessage.externalId, ids));
 
   const seen = new Set<string>();
   for (const r of inKnowledge) if (r.externalId) seen.add(r.externalId);
-  for (const r of inEmail) if (r.externalId) seen.add(r.externalId);
   return events.filter((e) => !seen.has(e.externalId));
-}
-
-async function saveRawEmails(
-  ownerId: string,
-  events: FreshEvent[],
-  roster: RosterPerson[],
-): Promise<void> {
-  if (events.length === 0) return;
-  const rows = events.map((ev) => {
-    const r = resolvePerson(ev.authorHandle, ev.authorDisplay, roster);
-    return {
-      ownerId,
-      externalId: ev.externalId,
-      threadId: ev.threadId,
-      fromEmail: ev.authorHandle,
-      fromName: ev.authorDisplay,
-      toEmails: ev.recipients,
-      subject: ev.contextLabel,
-      bodyText: ev.text,
-      sentAt: ev.timestamp,
-      resolvedAuthorId: r.userId,
-    };
-  });
-  // onConflictDoNothing: externalId unique → an toàn nếu chạy lại.
-  await db.insert(emailMessage).values(rows).onConflictDoNothing();
 }
 
 async function loadRosterPeople(): Promise<RosterPerson[]> {

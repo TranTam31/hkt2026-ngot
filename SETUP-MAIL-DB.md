@@ -21,7 +21,7 @@ Chạy tuần tự:
 # 1) Bật pgvector
 npm run db:setup
 
-# 2) Tạo TẤT CẢ bảng từ schema.ts (gồm cả sync_state, email_message,
+# 2) Tạo TẤT CẢ bảng từ schema.ts (gồm cả sync_state
 #    và 2 cột external_id/content_hash). DB trống nên KHÔNG hỏi truncate.
 npm run db:push
 

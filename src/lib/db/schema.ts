@@ -194,41 +194,6 @@ export const syncState = pgTable(
   ],
 );
 
-// ──────────────────────────────────────────────────
-// Email message — LƯU email thô sau khi connect Gmail (ý người dùng:
-// giữ "bức tranh tổng thể" làm manh mối resolve identity + audit).
-// Không phải mọi email đều thành knowledge_item; đây là kho nguồn.
-// externalId = Gmail Message-ID (unique) → chống trùng khi sync lại.
-// ──────────────────────────────────────────────────
-export const emailMessage = pgTable(
-  "email_message",
-  {
-    id: uuid("id").primaryKey().defaultRandom(),
-    ownerId: uuid("owner_id") // user đã connect hộp thư này
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    externalId: text("external_id").notNull(), // Gmail Message-ID
-    threadId: text("thread_id"), // Gmail threadId → gộp luồng
-    fromEmail: text("from_email"),
-    fromName: text("from_name"),
-    toEmails: jsonb("to_emails").$type<string[]>().notNull().default([]),
-    subject: text("subject"),
-    bodyText: text("body_text").notNull().default(""),
-    sentAt: timestamp("sent_at", { withTimezone: true }),
-    // resolvedAuthorId: user hệ thống ứng với fromEmail (null nếu chưa map).
-    resolvedAuthorId: uuid("resolved_author_id").references(() => users.id),
-    createdAt: timestamp("created_at", { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-  },
-  (t) => [
-    uniqueIndex("email_external_uq").on(t.externalId),
-    index("email_owner_idx").on(t.ownerId),
-    index("email_thread_idx").on(t.threadId),
-    index("email_from_idx").on(t.fromEmail),
-  ],
-);
-
 export type Team = typeof teams.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type KnowledgeItem = typeof knowledgeItem.$inferSelect;
@@ -237,4 +202,3 @@ export type ItemLink = typeof itemLinks.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 export type SyncState = typeof syncState.$inferSelect;
-export type EmailMessage = typeof emailMessage.$inferSelect;
