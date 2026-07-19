@@ -63,13 +63,29 @@ export async function runGmailSync(userId: string): Promise<SyncOutcome> {
   // 1) Lấy về + dedup trong mẻ. Bộ lọc: (email thành viên from/to) OR label.
   // Lần đầu (chưa có cursor) chỉ backfill 3 ngày gần nhất; các lần sau
   // đi theo cursor nên backfillDays không ảnh hưởng.
-  const { events, nextCursor } = await connector.fetch({
-    cursor: state.cursor,
-    filterLabel: state.filterLabel,
-    memberEmails,
-    backfillDays: 3,
-    maxEvents: 25,
-  });
+  let events;
+  let nextCursor;
+  try {
+    const res = await connector.fetch({
+      cursor: state.cursor,
+      filterLabel: state.filterLabel,
+      memberEmails,
+      backfillDays: 3,
+      maxEvents: 25,
+    });
+    events = res.events;
+    nextCursor = res.nextCursor;
+  } catch (e) {
+    // Người dùng đã revoke quyền từ phía Google → token chết.
+    // Tự động ngắt kết nối (xóa state) + báo lỗi rõ để UI cập nhật.
+    if (isAuthError(e)) {
+      await disconnectGmail(userId);
+      throw new Error(
+        "Kết nối Gmail đã hết hiệu lực (có thể bạn đã thu hồi quyền từ Google). Đã ngắt kết nối — vui lòng kết nối lại.",
+      );
+    }
+    throw e;
+  }
   const deduped = dedupBatch(events);
 
   // 2) Bỏ những cái đã có trong DB (externalId đã ingest lần trước).
@@ -113,6 +129,55 @@ export async function runGmailSync(userId: string): Promise<SyncOutcome> {
     proposals,
     nextCursor,
   };
+}
+
+// ── Trạng thái kết nối (cho UI) ──
+
+export type GmailStatus = {
+  connected: boolean;
+  account: string | null; // email đã kết nối
+  lastSyncedAt: string | null; // ISO, lần đồng bộ gần nhất
+};
+
+/** Lấy trạng thái kết nối Gmail của một user để hiển thị trên UI. */
+export async function getGmailStatus(userId: string): Promise<GmailStatus> {
+  const state = await loadState(userId);
+  if (!state || !state.accessToken) {
+    return { connected: false, account: null, lastSyncedAt: null };
+  }
+  return {
+    connected: true,
+    account: state.account,
+    lastSyncedAt: state.lastSyncedAt
+      ? state.lastSyncedAt.toISOString()
+      : null,
+  };
+}
+
+/** Ngắt kết nối HOÀN TOÀN: xóa sạch sync_state (token + cursor) khỏi DB. */
+export async function disconnectGmail(userId: string): Promise<void> {
+  await db
+    .delete(syncState)
+    .where(
+      and(eq(syncState.userId, userId), eq(syncState.sourceType, "gmail")),
+    );
+}
+
+/** Nhận diện lỗi xác thực (token chết / đã bị revoke) từ Google API. */
+function isAuthError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  const msg = e.message.toLowerCase();
+  const code = (e as { code?: number | string }).code;
+  return (
+    code === 401 ||
+    code === 403 ||
+    code === "401" ||
+    msg.includes("invalid_grant") ||
+    msg.includes("invalid credentials") ||
+    msg.includes("token has been expired or revoked") ||
+    msg.includes("no refresh token") ||
+    msg.includes("unauthorized")
+  );
 }
 
 // ── Helpers ──

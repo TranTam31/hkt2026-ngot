@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Mail, RefreshCw, Loader2, CheckCircle2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Mail, RefreshCw, Loader2, CheckCircle2, Unplug, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
+
+type GmailStatus = {
+  connected: boolean;
+  account: string | null;
+  lastSyncedAt: string | null;
+};
 
 // Cấu trúc khớp Proposal ở server (src/lib/connectors/sync.ts).
 type ProposalItem = {
@@ -31,13 +38,51 @@ const METHOD_LABEL: Record<Proposal["author"]["method"], string> = {
   unresolved: "CHƯA khớp — cần kiểm tra",
 };
 
-export function GmailPanel({ connected }: { connected: boolean }) {
+const FLASH_MSG: Record<string, { text: string; ok: boolean }> = {
+  connected: { text: "Đã kết nối Gmail thành công.", ok: true },
+  denied: { text: "Bạn đã từ chối cấp quyền Gmail.", ok: false },
+  error: { text: "Kết nối Gmail thất bại. Vui lòng thử lại.", ok: false },
+};
+
+export function GmailPanel({
+  status,
+  flash,
+}: {
+  status: GmailStatus;
+  flash: string | null;
+}) {
+  const router = useRouter();
+  const flashMsg = flash ? FLASH_MSG[flash] : null;
   const [syncing, setSyncing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [disconnecting, setDisconnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [selected, setSelected] = useState<boolean[]>([]);
+
+  async function handleDisconnect() {
+    if (!confirm("Ngắt kết nối Gmail? Toàn bộ token sẽ bị xóa, phải kết nối lại."))
+      return;
+    setDisconnecting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/connectors/gmail/disconnect", {
+        method: "POST",
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        throw new Error(d.error ?? "Lỗi ngắt kết nối");
+      }
+      setProposals(null);
+      setInfo(null);
+      router.refresh(); // cập nhật trạng thái (server component)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Lỗi ngắt kết nối");
+    } finally {
+      setDisconnecting(false);
+    }
+  }
 
   async function handleSync() {
     setSyncing(true);
@@ -55,8 +100,15 @@ export function GmailPanel({ connected }: { connected: boolean }) {
       setInfo(
         `Lấy ${data.fetched} email · sau khử trùng ${data.newAfterDbCheck} mới · ${list.length} có tri thức.`,
       );
+      router.refresh(); // cập nhật "lần đồng bộ gần nhất"
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Lỗi đồng bộ");
+      const msg = e instanceof Error ? e.message : "Lỗi đồng bộ";
+      setError(msg);
+      // Nếu server tự ngắt (token bị revoke) → cập nhật UI về trạng thái chưa kết nối.
+      if (msg.includes("ngắt kết nối") || msg.includes("hết hiệu lực")) {
+        setProposals(null);
+        router.refresh();
+      }
     } finally {
       setSyncing(false);
     }
@@ -89,12 +141,25 @@ export function GmailPanel({ connected }: { connected: boolean }) {
   }
 
   return (
-    <div className="rounded-lg border p-4">
+    <div className="rounded-lg border bg-card p-4 shadow-sm">
       <PanelHeader
-        connected={connected}
+        status={status}
         syncing={syncing}
+        disconnecting={disconnecting}
         onSync={handleSync}
+        onDisconnect={handleDisconnect}
       />
+      {flashMsg && (
+        <p
+          className={`mt-3 rounded-md px-3 py-2 text-sm ${
+            flashMsg.ok
+              ? "bg-green-50 text-green-700"
+              : "bg-red-50 text-red-700"
+          }`}
+        >
+          {flashMsg.text}
+        </p>
+      )}
       {error && (
         <p className="mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
           {error}
@@ -124,27 +189,68 @@ export function GmailPanel({ connected }: { connected: boolean }) {
 }
 
 function PanelHeader(props: {
-  connected: boolean;
+  status: GmailStatus;
   syncing: boolean;
+  disconnecting: boolean;
   onSync: () => void;
+  onDisconnect: () => void;
 }) {
+  const { status } = props;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <div className="flex items-center gap-2">
-        <Mail className="h-5 w-5 text-muted-foreground" />
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex items-start gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted">
+          <Mail className="h-5 w-5 text-muted-foreground" />
+        </div>
         <div>
-          <p className="text-sm font-medium">Kết nối Gmail</p>
-          <p className="text-xs text-muted-foreground">
-            Hút email liên quan thành viên tổ chức (from/to) hoặc có nhãn AIV
-            → bóc tri thức → bạn duyệt.
-          </p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-medium">Kết nối Gmail</p>
+            {status.connected && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[11px] font-medium text-green-700">
+                <CheckCircle2 className="h-3 w-3" /> Đã kết nối
+              </span>
+            )}
+          </div>
+          {status.connected ? (
+            <div className="mt-0.5 space-y-0.5">
+              <p className="text-xs text-muted-foreground">
+                Tài khoản:{" "}
+                <span className="font-medium text-foreground">
+                  {status.account}
+                </span>
+              </p>
+              <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <Clock className="h-3 w-3" />
+                {status.lastSyncedAt
+                  ? `Đồng bộ gần nhất: ${fmtWhen(status.lastSyncedAt)}`
+                  : "Chưa đồng bộ lần nào"}
+              </p>
+            </div>
+          ) : (
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Hút email liên quan thành viên tổ chức (from/to) hoặc có nhãn
+              AIV → bóc tri thức → bạn duyệt.
+            </p>
+          )}
         </div>
       </div>
-      {props.connected ? (
+
+      {status.connected ? (
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 text-xs text-green-700">
-            <CheckCircle2 className="h-4 w-4" /> Đã kết nối
-          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={props.onDisconnect}
+            disabled={props.disconnecting || props.syncing}
+            title="Ngắt kết nối hoàn toàn"
+          >
+            {props.disconnecting ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Unplug className="h-4 w-4" />
+            )}
+            Ngắt
+          </Button>
           <Button onClick={props.onSync} disabled={props.syncing} size="sm">
             {props.syncing ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -161,6 +267,22 @@ function PanelHeader(props: {
       )}
     </div>
   );
+}
+
+// "18/07 14:30" hoặc "vừa xong" / "5 phút trước" cho gần đây.
+function fmtWhen(iso: string): string {
+  const d = new Date(iso);
+  const diffMs = Date.now() - d.getTime();
+  const mins = Math.floor(diffMs / 60000);
+  if (mins < 1) return "vừa xong";
+  if (mins < 60) return `${mins} phút trước`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} giờ trước`;
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm} ${hh}:${mi}`;
 }
 
 function ProposalList(props: {
