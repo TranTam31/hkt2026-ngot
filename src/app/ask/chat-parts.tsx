@@ -18,6 +18,7 @@ import type { UIMessage, UISource } from "./chat-ui";
 const SUGGESTED = [
   "Tiến độ dự án tới đâu rồi?",
   "Có blocker nào đang tồn tại không?",
+  "/summary",
 ];
 
 // Placeholder KHÔNG phải link (tránh react-markdown tạo <a href> gây navigation):
@@ -240,7 +241,9 @@ export function ChatBody(props: {
             Hỏi bằng tiếng Việt tự nhiên. Trả lời luôn kèm nguồn gốc, và nhớ ngữ
             cảnh qua nhiều lượt. Bật <span className="font-medium text-primary">Plan</span>{" "}
             (hoặc gõ <span className="font-medium text-primary">/plan</span>) để rà tác
-            động một kế hoạch trước khi chốt.
+            động một kế hoạch trước khi chốt, hoặc gõ{" "}
+            <span className="font-medium text-primary">/summary</span> để nhận báo cáo
+            tuần chuẩn hóa tự động.
           </p>
           <div className="mt-6 flex flex-col gap-2">
             {SUGGESTED.map((s) => (
@@ -286,8 +289,10 @@ export function ChatBody(props: {
   );
 }
 
-// Tách prefix "/plan" đầu câu để tô màu riêng (dấu hiệu đang dùng instruction rà tác động).
+// Tách prefix "/plan" hoặc "/summary" đầu câu để tô màu riêng (dấu hiệu đang
+// dùng 1 trong 2 lệnh đặc biệt: rà tác động hoặc báo cáo tuần chuẩn hóa).
 const PLAN_PREFIX = /^(\/plan\b)([^]*)$/i;
+const SUMMARY_PREFIX = /^(\/summary\b)([^]*)$/i;
 
 export function ChatComposer(props: {
   input: string;
@@ -300,6 +305,7 @@ export function ChatComposer(props: {
   setPlanMode: (v: boolean) => void;
 }) {
   const match = PLAN_PREFIX.exec(props.input);
+  const summaryMatch = !match ? SUMMARY_PREFIX.exec(props.input) : null;
   const active = props.planMode || Boolean(match);
 
   return (
@@ -326,6 +332,11 @@ export function ChatComposer(props: {
                   <span className="font-semibold text-primary">{match[1]}</span>
                   <span>{match[2]}</span>
                 </>
+              ) : summaryMatch ? (
+                <>
+                  <span className="font-semibold text-primary">{summaryMatch[1]}</span>
+                  <span>{summaryMatch[2]}</span>
+                </>
               ) : (
                 <span className="invisible">{props.input}</span>
               )}
@@ -342,10 +353,10 @@ export function ChatComposer(props: {
               placeholder={
                 active
                   ? "Mô tả việc bạn định làm… (VD: cuối tuần dùng phòng lab GPU train model)"
-                  : "Hỏi tiếp… hoặc gõ /plan để rà tác động kế hoạch"
+                  : "Hỏi tiếp… hoặc gõ /plan để rà tác động, /summary để báo cáo tuần"
               }
               disabled={props.busy}
-              className={match ? "text-transparent caret-foreground" : undefined}
+              className={match || summaryMatch ? "text-transparent caret-foreground" : undefined}
             />
           </div>
           {props.canStop ? (

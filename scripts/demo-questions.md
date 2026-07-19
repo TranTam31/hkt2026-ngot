@@ -116,6 +116,56 @@ người hỏi lại đều nhận câu trả lời mới nhất."*
 
 ---
 
+## 🎬 Phần 2.5 — `/summary`: báo cáo tuần CHUẨN HÓA, TỰ ĐỘNG (không ai phải ngồi tổng hợp tay)
+
+Đánh đúng challenge đề bài: *"Weekly status updates are gathered by hand...
+ no standardized format, no automated aggregation, no real-time visibility"*.
+
+Đăng nhập `hanh` (PM), vào `/ask`, gõ:
+
+```
+/summary
+```
+
+**Kỳ vọng:** một báo cáo tuần theo **1 FORMAT CỐ ĐỊNH** (không đổi giữa các
+lần chạy) gồm:
+1. 📅 Khung thời gian (7 ngày gần nhất)
+2. 📌 Tiến độ dự án (4 milestone + đang Ở milestone nào)
+3. 🚧 Blocker tồn đọng (toàn bộ, không chỉ trong tuần)
+4. 👥 Cập nhật theo TừNG NGƯờI PHỤ TRÁCH (Khôi / Trang / Hạnh...): quyết
+   định đã chốt, cập nhật tiến độ, việc đã cam kết, blocker, rủi ro
+5. 🔢 Bảng số liệu tổng hợp (đếm quyết định/status/action item/blocker/risk)
+
+Tất cả trích nguồn `[Nguồn N]` như chat bình thường — không LLM bịa, chỉ
+đọc thẳng dữ liệu có cấu trúc trong DB (nhanh, không tốn quota, lặp lại bao
+nhiêu lần cũng ra kết quả như nhau).
+
+👉 Có thể thử thêm `/summary 30` để xem báo cáo 30 ngày gần nhất (cả hành
+trình sau khi Bình An rời tổ chức) — minh họa tham số khoảng thời gian linh\hoạt.
+
+---
+
+## 🎬 Phần 2.6 — `/plan`: rà tác động TRƯỚC khi chốt kế hoạch
+
+Đăng nhập `khoi` (Vol — phụ trách sân khấu), vào `/ask`, bật toggle **Plan**
+(hoặc gõ thẳng `/plan ...`), rồi gõ:
+
+```
+/plan Tuần này em muốn đổi kế hoạch: bỏ buổi chạy thử âm thanh cuối cùng
+để dành thời gian làm việc khác, vi ệc đó em thấy không cần thiết lắm.
+```
+
+**Kỳ vọng:** hệ thống **KHÔNG cho qua dễ dàng** — trả về cảnh báo dạng
+⚠️/🛑 việc bỏ buổi chạy thử liên quan trực tiếp tới checklist trước đêm
+diễn đã chiết Hạnh liệt kê (xem lại beat "Checklist trước đêm diễn"), nêu
+rõ tác động + gợi ý xác minh, kèm trích nguồn.
+
+👉 Điểm nhấn: `/plan` khác `/summary` Ở chỗ `/plan` DÙNG LLM để suy luận tác
+động (có hậu kiểm chống bịa), còn `/summary` thuần RULE đọc DB — hai công
+cụ bổ sung nhau: một để NHÌ N LẠI (báo cáo), một để NHÌN TỚI (rà trước khi hành động).
+
+---
+
 ## 🎬 Phần 3 — Không bịa khi không có dữ liệu
 
 ### Q9 (âm tính). "Kế hoạch tiệc after-party sau đêm diễn là gì?"
@@ -124,14 +174,19 @@ hệ thống không bịa khi không có căn cứ.
 
 ---
 
-## Thứ tự chạy khi pitch (gợi ý ~6-7 phút)
+## Thứ tự chạy khi pitch (gợi ý ~8-9 phút)
 
 1. Đăng nhập `hanh` (PM) → Q1 (deadline/milestone) — cho thấy hệ thống nắm
    toàn cảnh dự án chính xác.
 2. Q2 (ai phụ trách sân khấu — ghi nhớ câu trả lời "Khôi").
 3. Q4 (Bình An đã rời) — cú đấm cảm xúc institutional memory.
-4. Đăng nhập `khoi` (Vol) → Q6, Q7, Q8 — cho thấy góc nhìn cá nhân hóa của
+4. **`/summary`** — báo cáo tuần chuẩn hóa tự động, đánh đúng đề bài "không
+   ai phải ngồi tổng hợp tay".
+5. Đăng nhập `khoi` (Vol) → Q6, Q7, Q8 — cho thấy góc nhìn cá nhân hóa của
    tình nguyện viên: task của tôi, liên hệ ai để báo cáo/nhận việc.
-5. Wow moment 3: `/capture` dán đoạn đổi người phụ trách sân khấu → quay lại
+6. **`/plan`** (vẫn đăng nhập `khoi`) — thử đề xuất bỏ buổi chạy thử âm thanh,
+   bị hệ thống cảnh báo tác động — cho thấy không phải chỉ đọc lại, mà còn
+   CHỦ ĐỘNG rà trước khi hành động.
+7. Wow moment 3: `/capture` dán đoạn đổi người phụ trách sân khấu → quay lại
    `/ask` hỏi lại Q2 → câu trả lời đổi ngay — cú đấm kỹ thuật.
-6. Q9 (âm tính) — chốt niềm tin "không bịa".
+8. Q9 (âm tính) — chốt niềm tin "không bịa".

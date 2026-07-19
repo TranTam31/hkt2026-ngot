@@ -7,11 +7,13 @@ import {
 } from "@/lib/db/chat";
 import { answerStream, type ChatTurn } from "@/lib/rag/answer";
 import { reviewPlanAsChat } from "@/lib/work-intent/review-as-chat";
+import { buildSummaryAsChat } from "@/lib/surface/summary-as-chat";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
 
 const PLAN_PREFIX = /^\/plan\b\s*/i;
+const SUMMARY_PREFIX = /^\/summary\b\s*(\d+)?\s*/i;
 const STOPPED_MARK = "\n\n_(đã dừng)_";
 
 // Mỗi sự kiện SSE: 1 dòng JSON có prefix "data: ".
@@ -48,6 +50,9 @@ export async function POST(req: Request) {
 
   const planMode = Boolean(body.plan) || PLAN_PREFIX.test(question);
   const proposal = question.replace(PLAN_PREFIX, "").trim();
+  const summaryMatch = SUMMARY_PREFIX.exec(question);
+  const summaryMode = Boolean(summaryMatch);
+  const summaryDays = summaryMatch?.[1] ? parseInt(summaryMatch[1], 10) : 7;
 
   const encoder = new TextEncoder();
   const abort = req.signal;
@@ -81,11 +86,25 @@ export async function POST(req: Request) {
         await addMessage({ conversationId: convId, role: "user", content: question });
 
         // Báo client biết conversationId (để điều hướng nếu là hội thoại mới).
-        send({ type: "meta", conversationId: convId, plan: planMode });
+        send({ type: "meta", conversationId: convId, plan: planMode, summary: summaryMode });
 
         let sources: unknown[] = [];
 
-        if (planMode) {
+        if (summaryMode) {
+          // /summary không stream token gốc (rời rạc dững liệu thuần, không LLM)
+          // → "gõ" dần markdown giống /plan để trải nghiệm nhất quán.
+          const result = await buildSummaryAsChat(summaryDays);
+          sources = result.sources;
+          for (const piece of chunkText(result.answer)) {
+            if (abort.aborted) {
+              stopped = true;
+              break;
+            }
+            acc += piece;
+            send({ type: "delta", text: piece });
+            await sleep(8);
+          }
+        } else if (planMode) {
           // Plan review không stream token gốc → chạy xong rồi "gõ" dần markdown.
           const result = await reviewPlanAsChat(proposal || question, user);
           sources = result.sources;

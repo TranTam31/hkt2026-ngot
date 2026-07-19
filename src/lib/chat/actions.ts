@@ -11,6 +11,7 @@ import {
 } from "@/lib/db/chat";
 import { answer, type ChatTurn } from "@/lib/rag/answer";
 import { reviewPlanAsChat } from "@/lib/work-intent/review-as-chat";
+import { buildSummaryAsChat } from "@/lib/surface/summary-as-chat";
 import { revalidatePath } from "next/cache";
 
 export type SendResult = {
@@ -44,6 +45,13 @@ export async function sendMessageAction(params: {
   const planMode = Boolean(params.plan) || planPrefix.test(question);
   const proposal = question.replace(planPrefix, "").trim();
 
+  // Chế độ /summary: báo cáo tuần chuẩn hóa tự động (rule thuần, không LLM).
+  // Hỗ trợ "/summary 30" để đổi khoảng thời gian (mặc định 7 ngày).
+  const summaryPrefix = /^\/summary\b\s*(\d+)?\s*/i;
+  const summaryMatch = summaryPrefix.exec(question);
+  const summaryMode = Boolean(summaryMatch);
+  const summaryDays = summaryMatch?.[1] ? parseInt(summaryMatch[1], 10) : 7;
+
   try {
     // Xác định / tạo hội thoại.
     let convId = params.conversationId;
@@ -61,10 +69,12 @@ export async function sendMessageAction(params: {
     // Lưu câu hỏi của user trước (giữ nguyên, kể cả prefix /plan nếu có).
     await addMessage({ conversationId: convId, role: "user", content: question });
 
-    // Nhánh /plan: rà tác động sâu; ngược lại: RAG hỏi-đáp đa lượt.
-    const result = planMode
-      ? await reviewPlanAsChat(proposal || question, user)
-      : await answer(question, history, user);
+    // Nhánh /summary: báo cáo tuần chuẩn hóa; /plan: rà tác động sâu; còn lại: RAG hỏi-đáp đa lượt.
+    const result = summaryMode
+      ? await buildSummaryAsChat(summaryDays)
+      : planMode
+        ? await reviewPlanAsChat(proposal || question, user)
+        : await answer(question, history, user);
 
     // Lưu câu trả lời + snapshot nguồn.
     await addMessage({
