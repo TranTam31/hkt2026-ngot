@@ -166,6 +166,78 @@ cụ bổ sung nhau: một để NHÌ N LẠI (báo cáo), một để NHÌN T�
 
 ---
 
+## 🎬 Wow moment 4 — Gmail THẬT: nhận tri thức từ 1 email THÔNG BÁO (không phải hội thoại)
+
+Khác với Wow moment 3 (paste đoạn chat vào `/capture`), ở đây nguồn là **1 email
+thật**, viết theo văn phong thông báo hành chính — KHÔNG phải hội thoại qua lại,
+chỉ là 1 đoạn text báo tin 1 chiều. Mục đích: chứng minh hệ thống không chỉ
+đọc được chat nội bộ, mà còn đọc được email thật gửi đi từ bất kỳ ai, miễn
+có gắn nhãn **AIV**.
+
+### Vì sao chỉ cần nhãn "AIV" là đủ, không cần đúng tên người gửi/nhận
+Gmail connector lọc email bằng query dạng `{from:x to:x label:AIV} after:...`
+— các điều kiện trong `{}` là **OR**, nên **chỉ cần gắn nhãn AIV** là email sẽ
+được lấy về, KHÔNG cần người gửi/nhận trùng email thành viên trong hệ thống.
+Sau đó `extract()` chỉ đọc **NỘI DUNG** email để bóc tri thức và nhận diện
+tên người được NHẮC TỚI trong text (Khôi Nguyễn, Trang Lê...) so với roster
+— không liên quan gì tới địa chỉ người gửi email thật. Nên bạn có thể dùng bất
+kỳ tài khoản Gmail nào (email cá nhân của bạn) để gửi/nhận.
+
+### Chuẩn bị (làm TRƯỚC buổi demo)
+1. Đăng nhập `hanh`, vào `/capture`, bấm **Kết nối Gmail** — xác thực bằng
+   chính tài khoản Gmail thật của bạn (cần `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`
+   đã cấu hình — xem `SETUP-MAIL-DB.md`).
+2. Tạo 1 nhãn (label) tên đúng **`AIV`** trong hộp Gmail đó.
+3. Gửi 1 email THẬT từ chính tài khoản đó tới **bất kỳ địa chỉ nào** (gửi cho
+chính mình là nhanh nhất), nội dung theo văn phong **thông báo**, không phải chat:
+
+```
+Tiêu đề: [AIV] Thông báo thay đổi nhân sự — Phụ trách Sân khấu Gala 2026
+
+Kính gửi các bộ phận liên quan,
+
+Ban tổ chức Đêm Nhạc Gây Quỹ AIV 2026 xin thông báo về việc điều chỉnh nhân
+sự phụ trách như sau:
+
+Do phát sinh công việc đột xuất, bạn Khôi Nguyễn sẽ không thể tiếp tục đảm
+nhiệm vai trò phụ trách Sân khấu - Âm thanh - Ánh sáng cho đêm diễn chính thức.
+
+Ban tổ chức CHỐT quyết định chuyển giao toàn bộ trách nhiệm phụ trách Sân
+khấu - Âm thanh - Ánh sáng cho bạn Trang Lê kể từ hôm nay. Bạn Khôi Nguyễn có
+trách nhiệm bàn giao đầy đủ checklist kỹ thuật cho bạn Trang Lê trước cuối tuần.
+
+Mọi thắc mắc xin liên hệ Ban điều phối.
+
+Trân trọng,
+Ban tổ chức AIV Gala 2026
+```
+
+4. Vào Gmail, gắn nhãn **AIV** cho email vừa gửi (kéo thả hoặc chọn nhãn).
+
+### Chạy lúc demo
+1. Đăng nhập `hanh`, vào `/capture`, bấm **Đồng bộ** ở panel Gmail.
+2. **Kỳ vọng:** xuất hiện 1 đề xuất (proposal) với ít nhất 1 item loại
+   `decision`/`action_item` — nội dung đúng về việc chuyển giao phụ trách sân
+   khấu từ Khôi sang Trang. Badge tác giả có thể hiện “CHƯA khớp — cần kiểm
+   tra” (vì email thật không trùng địa chỉ nào trong roster) — không sao, vẫn
+   chọn được để lưu; người đóng góp sẽ tự động gán cho **Hạnh** (người đang
+   đăng nhập và bấm lưu) — hợp lý vì Hạnh (PM) chính là người ra thông báo này.
+3. Tích chọn đề xuất, bấm **Lưu đề xuất đã chọn**.
+4. Quay lại `/ask`, hỏi lại: *"Ai phụ trách phần sân khấu?"*
+5. **Kỳ vọng:** câu trả lời đổi thành **Trang Lê**, kèm trích dẫn nguồn là
+   chính email vừa đồng bộ (không phải tin nhắn Slack).
+
+👉 Điểm nhấn khi nói với giám khảo: *"Hệ thống không chỉ đọc được chat nội
+bộ do team tự dán vào, mà còn TỰ ĐỘNG hút được tri thức từ email thật đang nằm
+rải rác trong hộp thư từng người — chỉ cần gắn 1 nhãn, không cần định dạng đặc
+biệt gì, vẫn phát hiện được thay đổi nhân sự và phản ánh ngay vào câu trả lời."*
+
+⚠️ **Lưu ý:** nếu không kịp cấu hình OAuth Gmail thật trước demo, có thể bỏ qua
+Wow moment 4 và chỉ dùng Wow moment 3 (`/capture` dán text) — vẫn truyền tải đúng
+điểm mấu chốt: nhập dữ liệu mới → câu trả lời đổi ngay.
+
+---
+
 ## 🎬 Phần 3 — Không bịa khi không có dữ liệu
 
 ### Q9 (âm tính). "Kế hoạch tiệc after-party sau đêm diễn là gì?"
@@ -189,4 +261,7 @@ hệ thống không bịa khi không có căn cứ.
    CHỦ ĐỘNG rà trước khi hành động.
 7. Wow moment 3: `/capture` dán đoạn đổi người phụ trách sân khấu → quay lại
    `/ask` hỏi lại Q2 → câu trả lời đổi ngay — cú đấm kỹ thuật.
-8. Q9 (âm tính) — chốt niềm tin "không bịa".
+8. *(Tùy chọn, chỉ khi đã setup Gmail OAuth thật trước)* Wow moment 4:
+   sync email có nhãn AIV → duyệt đề xuất → hỏi lại Q2 lần nữa — cho thấy
+   cả email thật cũng nuôi được bộ nhớ tổ chức, không chỉ riêng chat dán tay.
+9. Q9 (âm tính) — chốt niềm tin "không bịa".

@@ -4,7 +4,7 @@ import * as React from "react";
 import Markdown from "react-markdown";
 import { FileText, ArrowUp, Square, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -311,21 +311,21 @@ export function ChatComposer(props: {
   return (
     <div className="border-t bg-background px-6 py-4">
       <div className="mx-auto max-w-3xl space-y-2">
-        <div className="flex items-center gap-2">
-          <PlanToggle checked={props.planMode} onChange={props.setPlanMode} />
-          {active && (
+        {active && (
+          <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground">
               Chế độ rà tác động: phân tích sâu kế hoạch, đối chiếu blocker / quyết
               định / việc của người khác.
             </span>
-          )}
-        </div>
-        <div className="flex gap-2">
+          </div>
+        )}
+        <div className="flex items-end gap-2">
           <div className="relative flex-1">
-            {/* Lớp đệ tô màu prefix /plan — căn khớp hoàn toàn với input trong suốt. */}
+            {/* Lớp đệ tô màu prefix /plan — căn khớp hoàn toàn với ô nhập (nay
+                cho phép xuống dòng nên dùng whitespace-pre-wrap + items-start). */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 flex items-center overflow-hidden whitespace-pre rounded-md border border-transparent px-3 text-base md:text-sm"
+              className="pointer-events-none absolute inset-0 overflow-hidden whitespace-pre-wrap break-words rounded-md border border-transparent px-3 py-2 text-base md:text-sm"
             >
               {match ? (
                 <>
@@ -341,7 +341,7 @@ export function ChatComposer(props: {
                 <span className="invisible">{props.input}</span>
               )}
             </div>
-            <Input
+            <Textarea
               value={props.input}
               onChange={(e) => props.setInput(e.target.value)}
               onKeyDown={(e) => {
@@ -350,13 +350,16 @@ export function ChatComposer(props: {
                   if (!props.busy) props.onSend();
                 }
               }}
+              rows={1}
               placeholder={
                 active
                   ? "Mô tả việc bạn định làm… (VD: cuối tuần dùng phòng lab GPU train model)"
-                  : "Hỏi tiếp… hoặc gõ /plan để rà tác động, /summary để báo cáo tuần"
+                  : "Hỏi tiếp… hoặc gõ /plan để rà tác động, /summary để báo cáo tuần (Shift+Enter để xuống dòng)"
               }
               disabled={props.busy}
-              className={match || summaryMatch ? "text-transparent caret-foreground" : undefined}
+              className={`max-h-40 min-h-9 resize-none py-2 ${
+                match || summaryMatch ? "text-transparent caret-foreground" : ""
+              }`}
             />
           </div>
           {props.canStop ? (
@@ -388,37 +391,5 @@ export function ChatComposer(props: {
   );
 }
 
-function PlanToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      onClick={() => onChange(!checked)}
-      className={`inline-flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
-        checked
-          ? "border-primary bg-primary/10 text-primary"
-          : "border-input text-muted-foreground hover:bg-muted"
-      }`}
-    >
-      <span
-        className={`relative h-3.5 w-6 rounded-full transition ${
-          checked ? "bg-primary" : "bg-muted-foreground/40"
-        }`}
-      >
-        <span
-          className={`absolute top-0.5 h-2.5 w-2.5 rounded-full bg-white transition-all ${
-            checked ? "left-3" : "left-0.5"
-          }`}
-        />
-      </span>
-      Plan
-    </button>
-  );
-}
+// PlanToggle bị ẩn khỏi UI (theo yêu cầu annotate) vì đã có prefix /plan ở ô
+// nhập để kích hoạt chế độ rà tác động — không cần thêm 1 công tắc riêng.

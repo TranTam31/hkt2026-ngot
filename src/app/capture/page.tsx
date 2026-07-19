@@ -30,10 +30,11 @@ export default async function CapturePage({
         <ArrowLeft className="h-4 w-4" />
         Về trợ lý
       </Link>
-      <div className="mb-6">
-        <GmailPanel status={gmail} flash={gmailFlash ?? null} />
-      </div>
-      <CaptureForm me={{ name: me.name, teamName: me.teamName }} />
+      <CaptureForm me={{ name: me.name, teamName: me.teamName }}>
+        <div className="mb-6">
+          <GmailPanel status={gmail} flash={gmailFlash ?? null} />
+        </div>
+      </CaptureForm>
     </main>
   );
 }

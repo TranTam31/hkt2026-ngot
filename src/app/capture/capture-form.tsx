@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { CapturePreview } from "@/components/capture-preview";
@@ -8,10 +8,13 @@ import type { ReconciledItem } from "@/lib/extraction/reconcile";
 
 export function CaptureForm({
   me,
+  children,
 }: {
   me: { name: string; teamName: string | null };
+  children?: ReactNode;
 }) {
   const [rawText, setRawText] = useState("");
+  const [showPaste, setShowPaste] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -111,10 +114,10 @@ export function CaptureForm({
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight">Capture</h1>
+      <h1 className="text-2xl font-bold tracking-tight">Thu thập</h1>
       <p className="text-muted-foreground mt-1">
-        Dán đoạn chat/notes — hệ thống bóc tri thức, đối chiếu với kho hiện có,
-        rồi bạn duyệt trước khi lưu.
+        Nạp tri thức từ Mail hoặc từ file — hệ thống bóc tri thức, đối chiếu với
+        kho hiện có, rồi bạn duyệt trước khi lưu.
       </p>
       <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-xs">
         <span className="text-muted-foreground">Đóng góp với tư cách:</span>
@@ -123,6 +126,8 @@ export function CaptureForm({
           <span className="text-muted-foreground">· {me.teamName}</span>
         )}
       </div>
+
+      {children && <div className="mt-6">{children}</div>}
 
       <div className="mt-6 space-y-4">
         {!reconciled && (
@@ -141,26 +146,39 @@ export function CaptureForm({
               {parsingFile ? "Đang đọc file…" : "Tải file (PDF / DOCX / TXT)"}
             </label>
             <span className="text-xs text-muted-foreground">
-              Nội dung trích từ file sẽ đổ vào ô dưới để bạn xem lại trước khi phân tích.
+              Nội dung trích từ file sẽ đổ vào ô dán text để bạn xem lại trước khi phân tích.
             </span>
+            {!showPaste && (
+              <button
+                type="button"
+                onClick={() => setShowPaste(true)}
+                className="text-xs font-medium text-primary underline-offset-2 hover:underline"
+              >
+                Dán text thủ công
+              </button>
+            )}
           </div>
         )}
-        <Textarea
-          value={rawText}
-          onChange={(e) => setRawText(e.target.value)}
-          placeholder="Dán đoạn chat, meeting notes, weekly update — hoặc tải file PDF/DOCX ở trên..."
-          className="min-h-48 font-mono text-sm"
-          disabled={analyzing || !!reconciled}
-        />
+        {(showPaste || rawText.trim() || reconciled) && (
+          <Textarea
+            value={rawText}
+            onChange={(e) => setRawText(e.target.value)}
+            placeholder="Dán đoạn chat, meeting notes, weekly update — hoặc tải file PDF/DOCX ở trên..."
+            className="min-h-48 font-mono text-sm"
+            disabled={analyzing || !!reconciled}
+          />
+        )}
 
         <div className="flex flex-wrap items-center gap-3">
           {!reconciled ? (
-            <Button
-              onClick={handleAnalyze}
-              disabled={analyzing || !rawText.trim()}
-            >
-              {analyzing ? "Đang phân tích & đối chiếu..." : "Phân tích"}
-            </Button>
+            (showPaste || rawText.trim()) && (
+              <Button
+                onClick={handleAnalyze}
+                disabled={analyzing || !rawText.trim()}
+              >
+                {analyzing ? "Đang phân tích & đối chiếu..." : "Phân tích"}
+              </Button>
+            )
           ) : (
             <>
               <Button onClick={handleCommit} disabled={saving || selectedCount === 0}>
