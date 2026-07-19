@@ -99,7 +99,7 @@ export async function POST(req: Request) {
             await sleep(12);
           }
         } else {
-          for await (const ev of answerStream(question, history)) {
+          for await (const ev of answerStream(question, history, user)) {
             if (abort.aborted) {
               stopped = true;
               break;

@@ -10,9 +10,9 @@ import { eq } from "drizzle-orm";
 
 const MAP: Record<string, string> = {
   "Hạnh Mai": "hanh",
-  "Sơn Vũ": "son",
-  "Giang Nguyễn": "giang",
-  "Minh Phạm": "minh",
+  "Khôi Nguyễn": "khoi",
+  "Trang Lê": "trang",
+  "Bình An Võ": "binhan",
 };
 
 async function main() {

@@ -201,6 +201,33 @@ export async function getItemsForUser(
   return [...byId.values()];
 }
 
+export type RosterEntryWithActive = RosterEntry & { active: boolean };
+
+/**
+ * Danh bạ ĐẦY ĐỦ (gồm cả người đã rời) để dò tên được nhắc đến trong CHỂ HỏI TỰ DO
+ * (RAG cá nhân hoá — khác với getRoster() chỉ lấy active=true dùng cho prompt extraction).
+ */
+export async function getAllRosterEntries(): Promise<RosterEntryWithActive[]> {
+  const rows = await db
+    .select({
+      id: users.id,
+      name: users.name,
+      aliases: users.aliases,
+      team: teams.name,
+      active: users.active,
+    })
+    .from(users)
+    .leftJoin(teams, eq(users.teamId, teams.id));
+
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    aliases: r.aliases ?? [],
+    team: r.team,
+    active: r.active,
+  }));
+}
+
 /** Danh sách user cho dropdown chọn author (gồm cả người đã rời tổ chức). */
 export async function listUsers() {
   return db

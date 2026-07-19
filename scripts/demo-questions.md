@@ -1,69 +1,137 @@
-# Demo script — AIV Institutional Memory
+# Demo script — Bộ nhớ tổ chức cho PM & Tình nguyện viên (TNV)
 
-Kịch bản: **AIV AI Workshop 2026** — chuẩn bị trong ~3 tháng. Data đã seed sẵn
-(`npm run seed`). Roster: **Hạnh Mai** (Head of Program), **Sơn Vũ** (Tech Lead),
-**Giang Nguyễn** (People & Finance), **Minh Phạm** (TNV Logistics — ĐÃ RỜI, active=false).
+Kịch bản: **Đêm Nhạc Gây Quỹ AIV 2026** (charity gala). Data đã seed sẵn
+(`npm run seed`). Demo **CHỈ thao tác trên `/ask`** (+ 1 lần ghé `/capture` để
+chứng minh nạp dữ liệu mới đổi ngay câu trả lời).
 
-> Chạy `npm run seed` TỪ TRƯỚC buổi demo (tốn API + có sleep). Lúc demo KHÔNG seed lại.
+**Roster:**
+| Tên | Vai trò | Username | Ghi chú |
+|---|---|---|---|
+| Hạnh Mai | PM — điều phối chung | `hanh` | |
+| Khôi Nguyễn | TNV — Sân khấu, Âm thanh, Ánh sáng | `khoi` | |
+| Trang Lê | TNV — Hậu cần & TNV hiện trường | `trang` | |
+| Bình An Võ | TNV — Truyền thông & Gây quỹ | `binhan` | **đã rời tổ chức** giữa dự án |
+
+Mật khẩu tất cả: `123456`. Ngân sách tổng 150 triệu, địa điểm Nhà hát Hòa Bình,
+4 milestone (M1, M2 đã xong; M3 đang chạy — bán vé; M4 = đêm diễn = deadline
+cuối dự án).
+
+> ⚠️ Chạy `npm run seed` TỪ TRƯỚC buổi demo (tốn API + có sleep ~1.5s/beat).
+> Lúc demo KHÔNG seed lại. Chạy `npm run demo:check` để xác nhận đoạn paste
+> "đổi người phụ trách sân khấu" ở Wow moment 3 cho verdict đúng TRƯỚC khi lên demo.
 
 ---
 
-## 🎬 Wow moment 1 — Paste chat lộn xộn → cấu trúc hoá + phát hiện mâu thuẫn
+## 🎬 Phần 1 — Góc nhìn PM (đăng nhập `hanh`)
 
-Vào `/capture`, dán đoạn dưới (mâu thuẫn với quyết định "An Phú" đã có trong kho):
+Đăng nhập bằng `hanh` / `123456`, vào `/ask`.
+
+### Q1. "Dự án này deadline là ngày bao nhiêu, có mấy milestone, hiện tại đang ở milestone nào rồi, tiến độ tới đâu?"
+**Kỳ vọng:** liệt kê đủ **4 milestone** theo đúng thứ tự (M1, M2 đã xong; M3
+đang chạy — bán vé; M4 = đêm diễn, ghi rõ ngày cụ thể = deadline cuối cùng của
+dự án), kèm trích nguồn `[Nguồn N]`.
+
+👉 Điểm nhấn: câu hỏi này cần liệt kê/đếm **chính xác tuyệt đối** — hệ thống có
+lớp riêng đọc thẳng toàn bộ milestone từ DB (không phó mặc may rủi của
+semantic search top-k) để đảm bảo không thiếu/sai milestone nào.
+
+### Q2. "Ai phụ trách phần sân khấu?"
+**Kỳ vọng:** trả lời **Khôi Nguyễn**, kèm trích nguồn.
+
+*(Giữ câu trả lời này lại — sẽ quay lại hỏi y hệt câu này ở Wow moment 3 sau
+khi nạp dữ liệu mới, để so sánh trước/sau.)*
+
+### Q3. "Có blocker nào đang tồn tại không?"
+**Kỳ vọng:** hệ thống nêu blocker "dàn âm thanh không đủ công suất" — và nếu
+hỏi tiếp "blocker đó xử lý thế nào rồi" sẽ trả lời đã gỡ (thuê thêm loa từ Sao
+Việt), thể hiện đúng vòng đời blocker: phát sinh → tiếp quản sau khi người cũ
+rời → gỡ.
+
+### Q4. "Bình An đã bàn giao những gì trước khi rời tổ chức?" ⭐ (câu chốt cảm xúc)
+**Kỳ vọng:** nêu được Bình An từng phụ trách truyền thông + gây quỹ + liên hệ
+tài trợ âm thanh, **và nêu rõ Bình An đã rời tổ chức**. Đây là khoảnh khắc "trí
+nhớ vẫn còn dù người đã đi".
+
+### Q5. "Vậy bạn Khôi xong task chưa? Khôi đang có mấy việc đang chờ?"
+**Kỳ vọng:** liệt kê các việc gắn với Khôi (owner) — địa điểm/sân khấu (đã
+xong), rà soát kỹ thuật đợt 1 (đã xong), việc còn treo (buổi chạy thử cuối
+cùng trước đêm diễn). Đây là câu hỏi cá nhân hóa theo TÊN NGƯỜI KHÁC (không
+phải người đang hỏi) — hệ thống dò tên "Khôi" trong roster và ưu tiên lấy
+đúng các việc Khôi là owner, không phụ thuộc độ giống ngữ nghĩa.
+
+---
+
+## 🎬 Phần 2 — Góc nhìn Tình nguyện viên (đăng nhập `khoi`)
+
+Đăng xuất, đăng nhập lại bằng `khoi` / `123456`, vào `/ask`.
+
+### Q6. "Tôi đang có những task nào?"
+**Kỳ vọng:** liệt kê các việc mà **Khôi** là owner (khảo sát địa điểm, chốt
+sân khấu Nhà hát Hòa Bình, blocker âm thanh, rà soát kỹ thuật, buổi chạy thử
+cuối). Đây là câu hỏi "tôi" — hệ thống biết ai đang đăng nhập (không qua vector
+search chung chung) để trả lời đúng góc nhìn cá nhân.
+
+### Q7. "Task rà soát kỹ thuật sân khấu này tôi cần liên hệ với ai để báo cáo tiến độ?"
+**Kỳ vọng:** dẫn lại quy ước làm việc đã chốt (báo cáo tuần trong kênh
+`#aiv-gala-2026`, PM là Hạnh Mai tổng hợp cuối tuần), kèm trích nguồn.
+
+### Q8. "Nếu tôi muốn nhận thêm task mới ở mảng hậu cần, tôi cần liên hệ ai?"
+**Kỳ vọng:** trả lời **Trang Lê** (phụ trách hậu cần & TNV hiện trường) — vì
+quy ước đã chốt "liên hệ trực tiếp người phụ trách mảng đó, không cần qua PM".
+
+---
+
+## 🎬 Wow moment 3 — Nạp dữ liệu mới → đổi NGAY câu trả lời chatbot
+
+Đây là màn chứng minh **institutional memory sống**, không phải chatbot tĩnh.
+
+**Bước 1.** Đã hỏi ở Q2 (đăng nhập `hanh`): *"Ai phụ trách phần sân khấu?"* →
+hệ thống trả lời **Khôi Nguyễn**.
+
+**Bước 2.** Vào `/capture`, dán đoạn sau rồi bấm **Phân tích**:
 
 ```
-Hạnh: Do An Phú không liên lạc được nữa, mình chốt đổi hẳn sang vendor
-Bình Minh Catering cho workshop nhé, họ đã xác nhận rồi.
+Hạnh: cả nhà ơi có thay đổi nhân sự gấp — Khôi vừa báo bận đột xuất tuần
+cuối, không thể trực tiếp túc trực sân khấu hôm diễn được nữa. Mình CHỐT
+chuyển giao toàn bộ phần phụ trách sân khấu - âm thanh - ánh sáng cho Trang
+đảm nhiệm từ hôm nay, Khôi sẽ bàn giao lại checklist kỹ thuật cho Trang.
+Trang: dạ em nhận ạ, anh Khôi gửi em checklist nhé
+Khôi: ok để anh gửi ngay
 ```
 
-→ Bấm **Phân tích**. Kỳ vọng:
-- Trích ra 1 `decision` "đổi vendor catering".
-- Verdict **`supersedes`** với cảnh báo ⚠️ chỉ tới quyết định cũ (An Phú).
-- Bấm **Xác nhận lưu** → quyết định cũ được đánh dấu `superseded`, tạo link.
+**Kỳ vọng:** trích ra 1 item `decision`/`action_item` "chuyển giao phụ trách
+sân khấu cho Trang", verdict **`supersedes`** (hoặc `relates_to`) — hệ thống
+cảnh báo ⚠️ nó liên quan/mâu thuẫn với phân công cũ (Khôi phụ trách sân khấu).
+Bấm **Xác nhận lưu**.
 
-**Điểm nhấn:** hệ thống KHÔNG chỉ lưu — nó BIẾT cái mới mâu thuẫn cái cũ.
+**Bước 3.** Quay lại `/ask`, hỏi **lại y hệt Q2**: *"Ai phụ trách phần sân
+khấu?"*
 
----
+**Kỳ vọng:** hệ thống trả lời **Trang Lê** — đổi ngay theo dữ liệu mới nhất,
+có thể nêu rõ "trước đó là Khôi Nguyễn, đã chuyển giao cho Trang Lê".
 
-## 🎬 Wow moment 2 — Dashboard proactive + blocker
-
-Vào `/dashboard`:
-- Đếm theo loại (decision / blocker / action_item / risk / status).
-- `/decisions` liệt kê các quyết định + ai chốt + khi nào.
-- Blocker "GPU cho track RAG" nổi lên như việc cần chú ý.
-
-**Điểm nhấn:** không ai phải hỏi — hệ thống tự nổi bật cái đang kẹt.
+👉 Điểm nhấn: *"Không cần deploy lại, không cần sửa code — chỉ cần dán 1 đoạn
+hội thoại thật, và trí nhớ của cả tổ chức được cập nhật ngay lập tức, mọi
+người hỏi lại đều nhận câu trả lời mới nhất."*
 
 ---
 
-## 🎬 Wow moment 3 — RAG hỏi đáp có trích nguồn + "đã rời tổ chức"
+## 🎬 Phần 3 — Không bịa khi không có dữ liệu
 
-Vào `/ask`. Các câu hỏi có đáp án đã biết:
-
-### Q1. "Địa điểm tổ chức workshop là ở đâu?"
-- **Đáp:** Hội trường ĐH Bách Khoa (250 chỗ, miễn phí cho NPO). Trích `[Nguồn N]`.
-
-### Q2. "Vendor catering cuối cùng là ai?"
-- **Đáp:** Bình Minh Catering (đã đổi từ An Phú). Nếu model tốt sẽ nêu cả lý do đổi.
-
-### Q3. "Blocker về GPU được giải quyết thế nào?"
-- **Đáp:** Chuyển sang dùng Google Colab free, không cần phòng lab GPU.
-
-### Q4. "Minh đã bàn giao những gì trước khi rời?" ⭐ (câu chốt)
-- **Đáp:** Nhắc tới địa điểm + vendor Minh từng ghép nối, VÀ nêu rõ Minh
-  **đã rời tổ chức**. Đây là khoảnh khắc "trí nhớ vẫn còn dù người đã đi".
-
-### Q5. "Ngân sách workshop là bao nhiêu và đủ chưa?"
-- **Đáp:** 80 triệu, ban đầu thiếu 30tr, sau đã chốt đủ 2 sponsor.
-
-### Q6 (âm tính). "Kế hoạch cho tiệc gala sau workshop?"
-- **Đáp:** "Không tìm thấy..." — chứng minh KHÔNG bịa khi không có dữ liệu.
+### Q9 (âm tính). "Kế hoạch tiệc after-party sau đêm diễn là gì?"
+**Kỳ vọng:** *"Không tìm thấy thông tin trong bộ nhớ tổ chức."* — chứng minh
+hệ thống không bịa khi không có căn cứ.
 
 ---
 
-## Thứ tự chạy khi pitch (gợi ý)
-1. Mở `/dashboard` — "đây là trí nhớ tổ chức sau 3 tháng chuẩn bị".
-2. `/ask` Q4 (Minh đã rời) — cú đấm cảm xúc.
-3. `/capture` wow moment 1 (supersedes) — cú đấm kỹ thuật.
-4. `/ask` Q6 (âm tính) — chốt niềm tin "không bịa".
+## Thứ tự chạy khi pitch (gợi ý ~6-7 phút)
+
+1. Đăng nhập `hanh` (PM) → Q1 (deadline/milestone) — cho thấy hệ thống nắm
+   toàn cảnh dự án chính xác.
+2. Q2 (ai phụ trách sân khấu — ghi nhớ câu trả lời "Khôi").
+3. Q4 (Bình An đã rời) — cú đấm cảm xúc institutional memory.
+4. Đăng nhập `khoi` (Vol) → Q6, Q7, Q8 — cho thấy góc nhìn cá nhân hóa của
+   tình nguyện viên: task của tôi, liên hệ ai để báo cáo/nhận việc.
+5. Wow moment 3: `/capture` dán đoạn đổi người phụ trách sân khấu → quay lại
+   `/ask` hỏi lại Q2 → câu trả lời đổi ngay — cú đấm kỹ thuật.
+6. Q9 (âm tính) — chốt niềm tin "không bịa".

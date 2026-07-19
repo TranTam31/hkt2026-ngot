@@ -64,7 +64,7 @@ export async function sendMessageAction(params: {
     // Nhánh /plan: rà tác động sâu; ngược lại: RAG hỏi-đáp đa lượt.
     const result = planMode
       ? await reviewPlanAsChat(proposal || question, user)
-      : await answer(question, history);
+      : await answer(question, history, user);
 
     // Lưu câu trả lời + snapshot nguồn.
     await addMessage({

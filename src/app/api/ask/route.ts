@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { answer } from "@/lib/rag/answer";
+import { getCurrentUser } from "@/lib/auth/session";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -13,7 +14,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "question trống." }, { status: 400 });
     }
 
-    const result = await answer(question);
+    const user = await getCurrentUser();
+    const result = await answer(question, [], user);
     return NextResponse.json(result);
   } catch (e) {
     const msg = e instanceof Error ? e.message : "Lỗi không xác định";

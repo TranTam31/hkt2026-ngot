@@ -75,3 +75,23 @@ export function matchName(rawName: string, roster: RosterEntry[]): string | null
   }
   return null;
 }
+
+/**
+ * Quét MỘT CÂU HỎI TỰ DO (không phải 1 tên đơn lẻ) để tìm những thành viên
+ * roster được nhắc tới — dùng cho RAG cá nhân hoá (VD: "bạn Lan xong task chưa?").
+ * Chỉ khớp theo TỪ TRỌN VẸN (word boundary) sau khi bỏ dấu, tránh khớp nhầm
+ * vào một phần của từ khác.
+ */
+export function findRosterMentions<T extends RosterEntry>(
+  text: string,
+  roster: T[],
+): T[] {
+  const normalizedText = ` ${stripAccents(text)} `;
+  const hits: T[] = [];
+  for (const e of roster) {
+    const forms = [...candidateForms(e)].filter((f) => f.length >= 2);
+    const found = forms.some((f) => normalizedText.includes(` ${f} `));
+    if (found) hits.push(e);
+  }
+  return hits;
+}

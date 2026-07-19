@@ -6,6 +6,7 @@ export const TYPE_COLORS: Record<string, string> = {
   duplication: "bg-purple-100 text-purple-800",
   action_item: "bg-green-100 text-green-800",
   question: "bg-cyan-100 text-cyan-800",
+  milestone: "bg-indigo-100 text-indigo-800",
 };
 
 export function typeColor(type: string): string {

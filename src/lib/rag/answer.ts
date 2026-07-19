@@ -4,12 +4,43 @@ import {
   generateStreamWithRetry,
 } from "@/lib/gemini/client";
 import { retrieve, type RetrievedChunk } from "./retrieve";
+import { gatherForcedContext } from "./personalize";
+import type { CurrentUser } from "@/lib/auth/session";
 
 export type AnswerResult = {
   answer: string;
   sources: RetrievedChunk[];
   found: boolean;
 };
+
+/**
+ * Gộp chunk semantic (top-k, có distance) với chunk ÉP BUỘC theo rule
+ * (personalize.ts — đọc thẳng DB, không phụ thuộc độ giống ngữ nghĩa).
+ * Ưu tiên giữ bản semantic nếu trùng id (đã có distance), chỉ thêm tag.
+ * Chunk ép buộc đứng TRƯỚC để LLM ưu tiên đọc (đây là ngữ cảnh chắc chắn đúng).
+ */
+function mergeChunks(
+  forced: RetrievedChunk[],
+  semantic: RetrievedChunk[],
+): RetrievedChunk[] {
+  const byId = new Map<string, RetrievedChunk>();
+  for (const c of forced) byId.set(c.id, c);
+  for (const c of semantic) {
+    const existing = byId.get(c.id);
+    if (existing) {
+      byId.set(c.id, { ...c, tag: existing.tag });
+    } else {
+      byId.set(c.id, c);
+    }
+  }
+  // Giữ thứ tự: forced trước (theo id gốc), rồi semantic còn lại.
+  const forcedIds = new Set(forced.map((c) => c.id));
+  const ordered = [
+    ...forced.map((c) => byId.get(c.id)!),
+    ...semantic.filter((c) => !forcedIds.has(c.id)),
+  ];
+  return ordered;
+}
 
 // Lịch sử hội thoại (rút gọn) truyền vào để hỏi đáp nhiều lượt.
 export type ChatTurn = { role: "user" | "assistant"; content: string };
@@ -35,7 +66,8 @@ function buildContext(chunks: RetrievedChunk[]): string {
       const attrs = Object.keys(c.attributes).length
         ? `\n  Chi tiết: ${JSON.stringify(c.attributes)}`
         : "";
-      return `[Nguồn ${i + 1}] (id=${c.id})
+      const tagLine = c.tag ? `\n  ⚡ ${c.tag}` : "";
+      return `[Nguồn ${i + 1}] (id=${c.id})${tagLine}
   Loại: ${c.type}
   Tiêu đề: ${c.title}
   Nội dung: ${c.body || c.sourceText}${attrs}
@@ -111,14 +143,20 @@ function buildAnswerPrompt(
   question: string,
   chunks: RetrievedChunk[],
   history: ChatTurn[],
+  currentUser: CurrentUser | null,
 ): string {
   const context = buildContext(chunks);
   const historyBlock = buildHistoryBlock(history);
+  const whoAmI = currentUser
+    ? `
+NGƯỜI ĐANG HỎI: ${currentUser.name}${currentUser.role ? ` (${currentUser.role})` : ""}${currentUser.teamName ? `, team ${currentUser.teamName}` : ""}. Nếu câu hỏi dùng "tôi"/"mình"/"em", hiểu là đang hỏi về chính người này.
+`
+    : "";
 
   return `Bạn là trợ lý BỘ NHỚ TỔ CHỨC. Vai trò của bạn: trả lời về NỘI DUNG
 tri thức tổ chức (tiến độ dự án, blocker, quyết định, ai phụ trách việc gì...)
 dựa trên CÁC NGUỒN cho sẵn. TUYỆT ĐỐI KHÔNG bịa thông tin ngoài nguồn.
-
+${whoAmI}
 QUY TẮC TRẢ LỜI:
 1. Nếu các nguồn KHÔNG chứa thông tin trả lời được, trả lời đúng câu:
    "${NOT_FOUND}"
@@ -185,14 +223,19 @@ function resolveSources(
 export async function answer(
   question: string,
   history: ChatTurn[] = [],
+  currentUser: CurrentUser | null = null,
 ): Promise<AnswerResult> {
   // Câu hỏi nối tiếp → viết lại thành câu độc lập để embed/tìm kiếm đúng.
   const searchQuery = await rewriteQuestion(question, history);
-  const chunks = await retrieve(searchQuery, 6);
+  const [forced, semantic] = await Promise.all([
+    gatherForcedContext(question, currentUser),
+    retrieve(searchQuery, 6),
+  ]);
+  const chunks = mergeChunks(forced, semantic);
   if (chunks.length === 0) {
     return { answer: NOT_FOUND, sources: [], found: false };
   }
-  const prompt = buildAnswerPrompt(question, chunks, history);
+  const prompt = buildAnswerPrompt(question, chunks, history, currentUser);
   const result = await generateWithRetry({ model: CHAT_MODEL, contents: prompt });
   return resolveSources(result.text ?? "", chunks);
 }
@@ -208,15 +251,20 @@ export type StreamEvent =
 export async function* answerStream(
   question: string,
   history: ChatTurn[] = [],
+  currentUser: CurrentUser | null = null,
 ): AsyncGenerator<StreamEvent> {
   const searchQuery = await rewriteQuestion(question, history);
-  const chunks = await retrieve(searchQuery, 6);
+  const [forced, semantic] = await Promise.all([
+    gatherForcedContext(question, currentUser),
+    retrieve(searchQuery, 6),
+  ]);
+  const chunks = mergeChunks(forced, semantic);
   if (chunks.length === 0) {
     yield { type: "delta", text: NOT_FOUND };
     yield { type: "done", result: { answer: NOT_FOUND, sources: [], found: false } };
     return;
   }
-  const prompt = buildAnswerPrompt(question, chunks, history);
+  const prompt = buildAnswerPrompt(question, chunks, history, currentUser);
   const stream = await generateStreamWithRetry({ model: CHAT_MODEL, contents: prompt });
 
   let full = "";
